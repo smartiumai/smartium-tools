@@ -2,9 +2,9 @@
 //  GimbalView.swift
 //  SmartiumTools
 //
-//  Controle do gimbal SLF-10 (BLE, protocolo M07) pelo Mac. O iPhone fica
-//  preso no gimbal e não é operado à mão; por isso a tela é só do macOS.
-//  Dois sliders absolutos: Pan (yaw) e Tilt (pitch), com trava de posição.
+//  Tela Desautomação: controle manual do gimbal SLF-10 (BLE, protocolo M07)
+//  pelo Mac. O iPhone fica preso no gimbal e não é operado à mão; por isso a
+//  tela é só do macOS. Pad 2D de Pan (yaw) e Tilt (pitch), com trava de posição.
 //
 
 #if SMARTIUM_APP && os(macOS)
@@ -208,9 +208,19 @@ final class GimbalModel {
     var speedPercent: Double = 100 {
         didSet { sendIfNeeded() }
     }
+    /// Modo leitura: só escuta o status (FFE2) e não escreve nada no FFE1,
+    /// deixando os controles físicos do gimbal livres.
+    var isReadOnly = false {
+        didSet {
+            guard oldValue != isReadOnly, !isReadOnly else { return }
+            send()
+        }
+    }
 
     private(set) var livePan: Double = 0
     private(set) var liveTilt: Double = 0
+    private(set) var liveRoll: Double = 0
+    private(set) var motionState: UInt8 = 0
     private(set) var phase: GimbalConnectionPhase = .searching
 
     @ObservationIgnored private let link = GimbalLink()
@@ -252,6 +262,16 @@ final class GimbalModel {
         link.stop()
     }
 
+    /// `state` do frame de status, em texto.
+    var motionStateLabel: String {
+        switch motionState {
+        case 0: "parado"
+        case 1: "em movimento"
+        case 2: "no alvo"
+        default: "estado \(motionState)"
+        }
+    }
+
     var subtitle: String {
         switch phase {
         case .searching: "Procurando gimbal…"
@@ -269,6 +289,8 @@ final class GimbalModel {
         let tiltDegrees = Double(angles.pitch) / 10
         livePan = panDegrees
         liveTilt = tiltDegrees
+        liveRoll = Double(angles.roll) / 10
+        motionState = angles.state
         guard !hasAdopted else { return }
         hasAdopted = true
         isAdopting = true
@@ -283,7 +305,7 @@ final class GimbalModel {
     }
 
     private func send() {
-        guard phase == .connected, hasAdopted else { return }
+        guard phase == .connected, hasAdopted, !isReadOnly else { return }
         let speed = Int16((speedPercent / 100 * Self.maxSpeed).rounded())
         link.send(Self.command(speed: speed, pitch: tilt, roll: 0, yaw: pan, mode: Self.holdMode))
     }
@@ -322,12 +344,14 @@ final class GimbalModel {
 
 // MARK: - Tela
 
+/// Tela Desautomação: o operador comanda o gimbal à mão, sem presets automáticos.
 struct GimbalView: View {
     private var model = GimbalModel.shared
+    @AppStorage("st.gimbal.readOnly") private var isReadOnly = false
 
     var body: some View {
         @Bindable var model = model
-        StAdaptiveToolLayout(tool: .gimbal, tag: "Gimbal") { size in
+        StAdaptiveToolLayout(tool: .gimbal, tag: "Desautomação") { size in
             GimbalHero(
                 size: size,
                 pan: model.livePan,
@@ -336,7 +360,7 @@ struct GimbalView: View {
             )
         } controls: {
             StToolHeader(
-                title: "Gimbal",
+                title: "Desautomação",
                 subtitle: model.subtitle,
                 tool: .gimbal,
                 status: model.headerStatus
@@ -344,8 +368,24 @@ struct GimbalView: View {
             GimbalPositionField(
                 pan: $model.pan,
                 tilt: $model.tilt,
-                isEnabled: model.phase == .connected
+                isEnabled: model.phase == .connected && !isReadOnly,
+                hint: isReadOnly ? "Modo leitura: os controles físicos do gimbal mandam" : "Arraste para pan e tilt"
             )
+            StField("Modo leitura", hint: "Só observa o gimbal; não manda comando nem trava a posição") {
+                HStack(spacing: 12) {
+                    Toggle("Somente leitura", isOn: $isReadOnly)
+                        .toggleStyle(.switch)
+                        .tint(StTool.gimbal.tone)
+                    Spacer(minLength: 0)
+                    if isReadOnly {
+                        Text("PAN \(model.livePan, format: .number.precision(.fractionLength(1)))° · TILT \(model.liveTilt, format: .number.precision(.fractionLength(1)))° · ROLL \(model.liveRoll, format: .number.precision(.fractionLength(1)))°")
+                            .font(StFont.body(12.5, .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(StTool.gimbal.tone)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
             StField("Sensibilidade", hint: "0% devagar · 100% rápido") {
                 HStack(spacing: 12) {
                     Slider(value: $model.speedPercent, in: 0...100, step: 1)
@@ -361,7 +401,13 @@ struct GimbalView: View {
                 .padding(.horizontal, 16)
             }
         }
-        .task { model.start() }
+        .task {
+            model.isReadOnly = isReadOnly
+            model.start()
+        }
+        .onChange(of: isReadOnly) { _, newValue in
+            model.isReadOnly = newValue
+        }
     }
 }
 
@@ -372,6 +418,7 @@ private struct GimbalPositionField: View {
     @Binding var pan: Double
     @Binding var tilt: Double
     var isEnabled: Bool
+    var hint: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -385,7 +432,7 @@ private struct GimbalPositionField: View {
                 .opacity(isEnabled ? 1 : 0.55)
                 .allowsHitTesting(isEnabled)
 
-            Text("Arraste para pan e tilt")
+            Text(hint)
                 .font(StFont.body(12.5))
                 .foregroundStyle(Color.stTextPrimary.opacity(0.55))
                 .padding(.leading, 4)
