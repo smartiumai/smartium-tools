@@ -41,3 +41,8 @@ scripts/run_iphone_device.sh <UDID> --console
 - `OrbSpec.swift` é gerado: não edite manualmente. `scripts/codegen-swift.ts`, `spec/orbs-spec.json` e `spec/orbs-golden.json` não estão disponíveis neste repo. Fórmulas locais devem preservar a transcrição TypeScript, constantes e precisão `Double`.
 - Tokens reutilizáveis estão em `Shared/StTokens.swift`, não no antigo `DesignSystem/StTokens.swift`. Componentes do app ficam em `SmartiumTools/DesignSystem/`. A interface é em português e intencionalmente dark-only.
 - `design/` contém backups manuais de handoffs; não os inclua em commits, mesmo aparecendo como untracked (não está no `.gitignore`).
+
+## Conversas e backup
+
+- O repositório é o backup. Toda conversa que rendeu trabalho é exportada **literal** para `docs/conversas/` com `python3 scripts/export-conversas.py --today` (ou `--thread <id> --title "Nome"`), e commitada. Ver `docs/conversas/README.md`.
+- Não resuma a conversa no lugar do texto: o arquivo guarda as mensagens como foram escritas.

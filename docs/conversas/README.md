@@ -1,0 +1,33 @@
+# Conversas (backup literal)
+
+O repositório é o backup. Toda conversa com o Luiz que rendeu trabalho neste projeto
+é exportada **literal** para cá — texto das mensagens, sem paráfrase.
+
+## Regra
+
+Antes de fechar o dia (ou antes de commitar trabalho), rode:
+
+```sh
+python3 scripts/export-conversas.py --today        # todas as de hoje
+python3 scripts/export-conversas.py --thread <id> --title "Nome curto"
+```
+
+O script lê os rollouts em `~/.spike/sessions/` e escreve `docs/conversas/YYYY-MM-DD-Título.md`.
+Uma conversa por arquivo; continuações da mesma thread são fundidas. Reescrever com
+`--title` renomeia/corrige o arquivo daquela thread.
+
+Depois: `git add docs/conversas && git commit -m "docs(conversas): <dia>" && git push`.
+
+## Índice
+
+| Arquivo | Thread |
+|---|---|
+| `2026-12-10-Gimbal.md` | `01a25f80-3398-7b61-8ecb-a3eac41f0af9` |
+| `2026-12-11-Backup e monitor de toque.md` | `01a26443-8b68-7c20-8eb9-02d7e0ed489a` |
+| `2026-12-11-Handoff antes de formatar o Mac.md` | `01a26477-83eb-7350-b234-e6faeee87bc1` |
+
+## Formato
+
+Cabeçalho com thread id, cwd, origem e caminho do rollout. Depois, uma seção por
+mensagem: `## AAAA-MM-DD HH:MM — Luiz|Spike|app`. `app` marca avisos automáticos do
+app (fim de comando em background), que não são fala de ninguém.
