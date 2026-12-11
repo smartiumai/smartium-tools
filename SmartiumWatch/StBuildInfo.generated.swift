@@ -10,11 +10,11 @@ import Foundation
 
 nonisolated enum StBuildInfo {
     static let identity = StBuildIdentity(
-        commit: "13b0315",
-        commitSubject: "docs(conversas): ONVIF com WS-Discovery e PTZ",
+        commit: "1e24d65",
+        commitSubject: "feat(onvif): preview por snapshot e pad 2D de PTZ",
         branch: "main",
         isDirty: false,
-        buildDate: Date(timeIntervalSince1970: 1796995291),
+        buildDate: Date(timeIntervalSince1970: 1796995568),
         version: "1.0",
         buildNumber: "2",
         configuration: "Release"
