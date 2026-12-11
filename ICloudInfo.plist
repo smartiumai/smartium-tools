@@ -22,7 +22,7 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>O SmartiumTools usa o microfone para recursos de áudio da aba Staging.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>O SmartiumTools procura câmeras ONVIF na rede local.</string>
+    <string>O SmartiumTools recebe controle PTZ VISCA na rede local para o gimbal.</string>
     <key>UIAppFonts</key>
     <array>
         <string>Arial Rounded Bold.ttf</string>

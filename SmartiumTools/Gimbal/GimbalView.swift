@@ -248,7 +248,7 @@ final class GimbalModel {
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var isAdopting = false
     @ObservationIgnored private var hasAdopted = false
-    @ObservationIgnored private var pendingONVIF: (pan: Double, tilt: Double, speed: Double)?
+    @ObservationIgnored private var pendingPTZ: (pan: Double, tilt: Double, speed: Double)?
 
     /// Velocidade máxima do firmware (0,1°/s); 4000 ≈ 15°/s na prática.
     private static let maxSpeed = 4000.0
@@ -331,10 +331,10 @@ final class GimbalModel {
         tilt = tiltDegrees
         isAdopting = false
 
-        // Se o ONVIF mandou algo antes do gimbal aparecer, aplica agora.
-        if let pending = pendingONVIF {
-            pendingONVIF = nil
-            applyONVIF(pan: pending.pan, tilt: pending.tilt, speed: pending.speed)
+        // Se a entrada PTZ mandou algo antes do gimbal aparecer, aplica agora.
+        if let pending = pendingPTZ {
+            pendingPTZ = nil
+            applyPTZ(pan: pending.pan, tilt: pending.tilt, speed: pending.speed)
         }
     }
 
@@ -343,10 +343,10 @@ final class GimbalModel {
         send()
     }
 
-    /// Entrada ONVIF: pan/tilt em graus e velocidade 0...100. O gimbal usa
+    /// Entrada PTZ (VISCA): pan/tilt em graus e velocidade 0...100. O gimbal usa
     /// posição absoluta com trava, então cada comando é um alvo.
-    func applyONVIF(pan: Double, tilt: Double, speed: Double) {
-        pendingONVIF = (pan, tilt, speed)
+    func applyPTZ(pan: Double, tilt: Double, speed: Double) {
+        pendingPTZ = (pan, tilt, speed)
         isAdopting = true
         self.pan = min(180, max(-180, pan))
         self.tilt = min(90, max(-90, tilt))
@@ -355,8 +355,8 @@ final class GimbalModel {
         send()
     }
 
-    /// Stop do ONVIF: segura onde está e zera a velocidade.
-    func stopONVIF() {
+    /// Stop da entrada PTZ: segura onde está e zera a velocidade.
+    func stopPTZ() {
         isAdopting = true
         pan = livePan
         tilt = liveTilt
@@ -408,7 +408,7 @@ final class GimbalModel {
 /// Tela Desautomação: o operador comanda o gimbal à mão, sem presets automáticos.
 struct GimbalView: View {
     private var model = GimbalModel.shared
-    private var onvif = ONVIFBridgeModel.shared
+    private var ptz = PTZBridgeModel.shared
     @AppStorage("st.gimbal.readOnly") private var isReadOnly = false
 
     var body: some View {
@@ -444,7 +444,7 @@ struct GimbalView: View {
                 isEnabled: model.phase == .connected && !isReadOnly,
                 hint: isReadOnly ? "Modo leitura: os controles físicos do gimbal mandam" : "Arraste para pan e tilt"
             )
-            onvifCard
+            viscaCard
             StField("Modo leitura", hint: "Só observa o gimbal; não manda comando nem trava a posição") {
                 HStack(spacing: 12) {
                     Toggle("Somente leitura", isOn: $isReadOnly)
@@ -485,11 +485,11 @@ struct GimbalView: View {
     }
 }
 
-// MARK: - ONVIF (entrada do gimbal)
+// MARK: - VISCA (entrada do gimbal)
 
 extension GimbalView {
-    /// ONVIF/VISCA não são ferramentas: são entradas a mais para este gimbal.
-    var onvifCard: some View {
+    /// VISCA não é ferramenta: é uma entrada a mais para este gimbal.
+    var viscaCard: some View {
         StCard(.tinted(.gimbal, strength: 0.09), padding: 14, spacing: 8) {
             HStack(spacing: 10) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
@@ -500,10 +500,10 @@ extension GimbalView {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("PTZ de rede")
+                    Text("VISCA")
                         .font(StFont.body(14, .bold))
                         .foregroundStyle(Color.stTextPrimary)
-                    Text(onvif.isRunning ? "ONVIF e VISCA · pan, tilt e velocidade" : "Servidores parados")
+                    Text(ptz.isRunning ? "Entrada PTZ · pan, tilt e velocidade" : "Servidor parado")
                         .font(StFont.body(11))
                         .foregroundStyle(Color.stTextPrimary.opacity(0.55))
                         .lineLimit(1)
@@ -511,75 +511,51 @@ extension GimbalView {
 
                 Spacer(minLength: 8)
 
-                Toggle("PTZ de rede", isOn: Binding(
-                    get: { onvif.isRunning || onvif.isStarting },
-                    set: { $0 ? onvif.start() : onvif.stop() }
+                Toggle("VISCA", isOn: Binding(
+                    get: { ptz.isRunning || ptz.isStarting },
+                    set: { $0 ? ptz.start() : ptz.stop() }
                 ))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .tint(StTool.gimbal.tone)
             }
 
-            protocolLine(
-                "ONVIF",
-                onvif.address.isEmpty
-                    ? "http://\(localIPv4() ?? "localhost"):8080/onvif/device_service"
-                    : onvif.address,
-                running: onvif.onvifRunning
-            )
-            protocolLine(
-                "VISCA",
-                onvif.viscaAddress.isEmpty
-                    ? "\(localIPv4() ?? "localhost"):52381"
-                    : onvif.viscaAddress,
-                running: onvif.viscaRunning
-            )
-
-            if let error = onvif.error {
-                Text(error)
-                    .font(StFont.body(11))
-                    .foregroundStyle(StTool.voice.tone)
-                    .lineLimit(2)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(ptz.isRunning ? StTool.timer.tone : Color.stTextPrimary.opacity(0.25))
+                    .frame(width: 6, height: 6)
+                Text("VISCA")
+                    .font(StFont.body(9, .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(Color.stTextPrimary.opacity(0.5))
+                    .frame(width: 42, alignment: .leading)
+                Text(ptz.address.isEmpty ? "\(localIPv4() ?? "localhost"):52381" : ptz.address)
+                    .font(StFont.code(10))
+                    .foregroundStyle(ptz.isRunning ? StTool.gimbal.tone : Color.stTextPrimary.opacity(0.5))
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            if let error = onvif.viscaError {
+
+            if let error = ptz.error {
                 Text(error)
                     .font(StFont.body(11))
                     .foregroundStyle(StTool.voice.tone)
                     .lineLimit(2)
             }
 
-            if onvif.lastAt != nil {
+            if ptz.lastAt != nil {
                 HStack(spacing: 18) {
-                    onvifValue("PAN", String(format: "%.1f°", onvif.panDegrees))
-                    onvifValue("TILT", String(format: "%.1f°", onvif.tiltDegrees))
-                    onvifValue("VEL.", "\(Int(onvif.speedPercent.rounded()))%")
+                    ptzValue("PAN", String(format: "%.1f°", ptz.panDegrees))
+                    ptzValue("TILT", String(format: "%.1f°", ptz.tiltDegrees))
+                    ptzValue("VEL.", "\(Int(ptz.speedPercent.rounded()))%")
                     Spacer(minLength: 0)
                 }
             }
         }
     }
 
-    private func protocolLine(_ name: String, _ value: String, running: Bool) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(running ? StTool.timer.tone : Color.stTextPrimary.opacity(0.25))
-                .frame(width: 6, height: 6)
-            Text(name)
-                .font(StFont.body(9, .bold))
-                .tracking(0.6)
-                .foregroundStyle(Color.stTextPrimary.opacity(0.5))
-                .frame(width: 42, alignment: .leading)
-            Text(value)
-                .font(StFont.code(10))
-                .foregroundStyle(running ? StTool.gimbal.tone : Color.stTextPrimary.opacity(0.5))
-                .textSelection(.enabled)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func onvifValue(_ label: String, _ value: String) -> some View {
+    private func ptzValue(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label)
                 .font(StFont.body(9, .bold))

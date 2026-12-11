@@ -27,14 +27,13 @@ scripts/run_iphone_device.sh <UDID> --console
 - MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
 - Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
 
-## PTZ de rede (dentro de Desautomação, só no Mac)
+## VISCA (dentro de Desautomação, só no Mac)
 
-- O Mac é uma **entrada PTZ de rede** para o gimbal: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery; `VISCAServer.swift` expõe **VISCA over IP** em UDP `:52381` (Wirecast/Lumens, cabeçalho de 8 bytes).
-- As duas entradas aceitam só pan, tilt e velocidade (ONVIF: `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop`; VISCA: pan/tilt drive, presets e inquéritos de posição) e repassam ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot, zoom, foco ou comando de saída para a rede.
-- Não é ferramenta/aba: o card fica em `GimbalView.swift` (liga/desliga os dois servidores, endereços, último comando). Os servidores sobem junto com o app no Mac.
-- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; portas fixas 8080 (ONVIF) e 52381 (VISCA).
+- O Mac é uma **entrada VISCA over IP** para o gimbal: `VISCAServer.swift` escuta UDP `:52381` com o cabeçalho Sony de 8 bytes. Aceita pan/tilt drive, Stop, presets e inquéritos de posição; só pan, tilt e velocidade (zoom/foco/exposição são ignorados) e repassa ao gimbal por Bluetooth (`GimbalModel.applyPTZ`).
+- Não é ferramenta/aba: o card fica em `GimbalView.swift` (liga/desliga, endereço `IP:52381`, último comando). O servidor sobe junto com o app no Mac.
+- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 52381.
 - O BLE re-tenta achar o gimbal a cada 3 s (se ele for ligado depois do app); o botão **Procurar de novo** reinicia a conexão do zero.
-- Ao conectar, os servidores adotam a posição atual do gimbal como ponto de partida dos movimentos contínuos.
+- Ao conectar, o servidor adota a posição atual do gimbal como ponto de partida dos movimentos contínuos.
 
 ## Splash de build (desenvolvimento)
 

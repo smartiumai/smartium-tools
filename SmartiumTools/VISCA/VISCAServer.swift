@@ -255,4 +255,40 @@ nonisolated final class VISCAServer: @unchecked Sendable {
     }
 }
 
+// MARK: - IP local
+
+/// Primeiro IPv4 de rede, preferindo a Wi-Fi/Ethernet (en0).
+nonisolated func localIPv4() -> String? {
+    var addresses: UnsafeMutablePointer<ifaddrs>?
+    guard getifaddrs(&addresses) == 0, let first = addresses else { return nil }
+    defer { freeifaddrs(addresses) }
+
+    var fallback: String?
+    var pointer: UnsafeMutablePointer<ifaddrs>? = first
+    while let current = pointer {
+        defer { pointer = current.pointee.ifa_next }
+        guard let address = current.pointee.ifa_addr,
+              address.pointee.sa_family == UInt8(AF_INET) else { continue }
+        let name = String(cString: current.pointee.ifa_name)
+        guard name != "lo0" else { continue }
+
+        var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        guard getnameinfo(
+            address,
+            socklen_t(address.pointee.sa_len),
+            &host,
+            socklen_t(host.count),
+            nil,
+            0,
+            NI_NUMERICHOST
+        ) == 0 else { continue }
+
+        let ip = String(cString: host)
+        guard !ip.hasPrefix("169.254") else { continue }
+        if name == "en0" { return ip }
+        if fallback == nil { fallback = ip }
+    }
+    return fallback
+}
+
 #endif
