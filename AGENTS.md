@@ -29,7 +29,7 @@ scripts/run_iphone_device.sh <UDID> --console
 
 ## ONVIF (aba Câmeras, só no Mac)
 
-- `SmartiumTools/ONVIF/` é app-only (`#if SMARTIUM_APP && os(macOS)`): `ONVIFDiscovery.swift` (WS-Discovery multicast 239.255.255.250:3702), `ONVIFClient.swift` (GetCapabilities, GetProfiles, ContinuousMove/Stop SOAP) e `CameraView.swift` (tela e painel de velocidade).
+- `SmartiumTools/ONVIF/` é app-only (`#if SMARTIUM_APP && os(macOS)`): `ONVIFDiscovery.swift` (WS-Discovery multicast 239.255.255.250:3702), `ONVIFClient.swift` (GetCapabilities, GetProfiles, ContinuousMove/Stop SOAP) e `CameraView.swift` (tela, preview por snapshot e pad 2D).
 - A descoberta precisa de `com.apple.security.network.client`/`server` nos entitlements e de `NSLocalNetworkUsageDescription`; o macOS pede permissão de rede local na primeira busca.
 - `StTool.camera`/`ToolTab.camera` existem para os tipos compilarem no iPhone/Watch, mas a aba é filtrada fora do Mac.
 

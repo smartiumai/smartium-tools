@@ -45,6 +45,7 @@ actor ONVIFClient {
     private var ptzXAddr: URL?
     private var mediaXAddr: URL?
     private var profileToken: String?
+    private var snapshotURI: URL?
     private var ptzNamespace = "http://www.onvif.org/ver20/ptz/wsdl"
     private var canTryLegacyPTZ = true
 
@@ -100,6 +101,42 @@ actor ONVIFClient {
 
         guard let ptzXAddr else { throw ONVIFError.noPTZ }
         return ONVIFSession(profileToken: token, ptzHost: ptzXAddr.host ?? ptzXAddr.absoluteString)
+    }
+
+    // MARK: Snapshot
+
+    /// Baixa um quadro JPEG pelo `GetSnapshotUri` da câmera (preview barato,
+    /// sem abrir RTSP).
+    func snapshot() async throws -> Data {
+        guard let profileToken else { throw ONVIFError.noProfile }
+        if snapshotURI == nil {
+            guard let mediaXAddr else { throw ONVIFError.invalidURL }
+            let body = """
+            <GetSnapshotUri xmlns="http://www.onvif.org/ver10/media/wsdl">
+              <ProfileToken>\(profileToken)</ProfileToken>
+            </GetSnapshotUri>
+            """
+            let data = try await post(
+                to: mediaXAddr,
+                action: "http://www.onvif.org/ver10/media/wsdl/GetSnapshotUri",
+                body: body
+            )
+            let document = xml(data)
+            if let value = (try? document.nodes(forXPath: "//*[local-name()='Uri']"))?.first?.stringValue,
+               let url = URL(string: value.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                snapshotURI = url
+            }
+        }
+        guard let snapshotURI else { throw ONVIFError.malformedResponse }
+
+        var request = URLRequest(url: snapshotURI)
+        if let authorization {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw ONVIFError.malformedResponse }
+        guard (200..<300).contains(http.statusCode) else { throw ONVIFError.http(http.statusCode) }
+        return data
     }
 
     // MARK: Movimento

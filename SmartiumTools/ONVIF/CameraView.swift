@@ -8,6 +8,7 @@
 
 #if SMARTIUM_APP && os(macOS)
 
+import AppKit
 import Observation
 import SwiftUI
 
@@ -23,6 +24,7 @@ final class ONVIFCameraModel {
     private(set) var isPTZReady = false
     private(set) var connection = "Nenhuma busca ainda"
     private(set) var ptzHost: String?
+    private(set) var snapshot: NSImage?
 
     var selectedID: String?
     var username = ""
@@ -32,6 +34,10 @@ final class ONVIFCameraModel {
 
     @ObservationIgnored private var client: ONVIFClient?
     @ObservationIgnored private var moveGeneration = 0
+    @ObservationIgnored private var padTask: Task<Void, Never>?
+    @ObservationIgnored private var snapshotTask: Task<Void, Never>?
+    @ObservationIgnored private var padVector = CGPoint.zero
+    @ObservationIgnored private var lastPadSend = Date.distantPast
 
     var selectedCamera: ONVIFCamera? {
         cameras.first { $0.id == selectedID }
@@ -80,6 +86,9 @@ final class ONVIFCameraModel {
         isPTZReady = false
         isConnecting = true
         ptzHost = nil
+        snapshot = nil
+        snapshotTask?.cancel()
+        snapshotTask = nil
         connection = "Conectando…"
         let client = ONVIFClient(deviceXAddr: camera.xaddr)
         self.client = client
@@ -102,6 +111,7 @@ final class ONVIFCameraModel {
                 isPTZReady = true
                 isConnecting = false
                 connection = "Conectado · perfil \(session.profileToken)"
+                startSnapshotLoop(client: client, id: id)
             } catch {
                 guard selectedID == id else { return }
                 isConnecting = false
@@ -111,25 +121,77 @@ final class ONVIFCameraModel {
         }
     }
 
+    // MARK: Preview
+
+    /// Um snapshot novo a cada 2 s; é o preview barato antes do RTSP.
+    private func startSnapshotLoop(client: ONVIFClient, id: String) {
+        snapshotTask?.cancel()
+        snapshotTask = Task { [weak self] in
+            while !Task.isCancelled {
+                if let data = try? await client.snapshot(),
+                   let image = NSImage(data: data),
+                   self?.selectedID == id {
+                    self?.snapshot = image
+                }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
     // MARK: PTZ
 
-    /// Um toque na seta move por 0,45 s e para. A velocidade é a do painel.
-    func nudge(pan: Double, tilt: Double) {
+    /// Começa o movimento contínuo do pad; o vetor é atualizado no arrasto e
+    /// reenviado a cada 150 ms com a velocidade do painel.
+    func beginPad() {
         guard let client, isPTZReady else { return }
+        padVector = .zero
+        lastPadSend = .distantPast
         moveGeneration += 1
         let generation = moveGeneration
+        padTask?.cancel()
+        padTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.moveGeneration == generation else { return }
+                let vector = self.padVector
+                if abs(vector.x) > 0.05 || abs(vector.y) > 0.05 {
+                    try? await client.continuousMove(
+                        pan: vector.x,
+                        tilt: vector.y,
+                        speed: self.speed
+                    )
+                }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+        }
+    }
+
+    func updatePad(_ vector: CGPoint) {
+        padVector = vector
+        guard abs(vector.x) > 0.05 || abs(vector.y) > 0.05, let client else { return }
+        // Manda já no primeiro arrasto; o loop abaixo mantém a 150 ms.
+        guard Date().timeIntervalSince(lastPadSend) > 0.12 else { return }
+        lastPadSend = .now
         let speed = speed
         Task {
-            try? await client.continuousMove(pan: pan, tilt: tilt, speed: speed)
-            try? await Task.sleep(for: .milliseconds(450))
-            guard generation == moveGeneration else { return }
-            await client.stop()
+            try? await client.continuousMove(pan: vector.x, tilt: vector.y, speed: speed)
         }
+    }
+
+    func endPad() {
+        guard let client else { return }
+        padVector = .zero
+        moveGeneration += 1
+        padTask?.cancel()
+        padTask = nil
+        Task { await client.stop() }
     }
 
     func stop() {
         guard let client else { return }
+        padVector = .zero
         moveGeneration += 1
+        padTask?.cancel()
+        padTask = nil
         Task { await client.stop() }
     }
 }
@@ -142,7 +204,12 @@ struct CameraView: View {
     var body: some View {
         @Bindable var model = model
         StAdaptiveToolLayout(tool: .camera, tag: "Câmeras") { size in
-            CameraHero(size: size, count: model.cameras.count, isScanning: model.isScanning)
+            CameraHero(
+                size: size,
+                count: model.cameras.count,
+                isScanning: model.isScanning,
+                snapshot: model.snapshot
+            )
         } controls: {
             StToolHeader(
                 title: "Câmeras",
@@ -327,57 +394,30 @@ struct CameraView: View {
     }
 
     private var ptzPad: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
+                Text("PTZ")
+                    .font(StFont.body(13, .semibold))
+                    .foregroundStyle(Color.stTextPrimary.opacity(0.78))
                 Spacer()
-                arrow("arrowtriangle.up.fill", pan: 0, tilt: 1)
-                Spacer()
+                Button("Parar") { model.stop() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!model.isPTZReady)
             }
-            HStack(spacing: 8) {
-                arrow("arrowtriangle.left.fill", pan: -1, tilt: 0)
-                Button {
-                    model.stop()
-                } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color.stTextPrimary)
-                        .frame(width: 52, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.stInk700))
-                }
-                .buttonStyle(.plain)
-                .disabled(!model.isPTZReady)
-                .accessibilityLabel("Parar PTZ")
-                arrow("arrowtriangle.right.fill", pan: 1, tilt: 0)
-            }
-            HStack(spacing: 8) {
-                Spacer()
-                arrow("arrowtriangle.down.fill", pan: 0, tilt: -1)
-                Spacer()
-            }
+
+            PTZPad(
+                isEnabled: model.isPTZReady,
+                onBegin: { model.beginPad() },
+                onChange: { model.updatePad($0) },
+                onEnd: { model.endPad() }
+            )
+
+            Text("Arraste para pan e tilt · solte para parar")
+                .font(StFont.body(12))
+                .foregroundStyle(Color.stTextPrimary.opacity(0.55))
         }
         .frame(maxWidth: .infinity)
-        .opacity(model.isPTZReady ? 1 : 0.5)
-    }
-
-    private func arrow(_ systemImage: String, pan: Double, tilt: Double) -> some View {
-        Button {
-            model.nudge(pan: pan, tilt: tilt)
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(StTool.camera.tone)
-                .frame(width: 52, height: 36)
-                .background(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(StTool.camera.opacity(0.12))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(StTool.camera.opacity(0.25), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!model.isPTZReady)
     }
 }
 
@@ -387,29 +427,120 @@ private struct CameraHero: View {
     let size: CGFloat
     let count: Int
     let isScanning: Bool
+    let snapshot: NSImage?
 
     var body: some View {
         let side = min(size, 300)
         let shape = RoundedRectangle(cornerRadius: StRadius.card, style: .continuous)
         ZStack {
             shape.fill(StTool.camera.opacity(0.10))
-            shape.strokeBorder(StTool.camera.opacity(0.22), lineWidth: 1)
 
-            VStack(spacing: 8) {
-                Image(systemName: "video.fill")
-                    .font(.system(size: side * 0.20, weight: .semibold))
-                    .foregroundStyle(StTool.camera.tone)
-                    .shadow(color: StTool.camera.opacity(0.55), radius: 14)
-                Text("\(count)")
-                    .font(StFont.body(side * 0.26, .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.stTextPrimary)
-                Text(isScanning ? "procurando câmeras…" : count == 1 ? "câmera ONVIF" : "câmeras ONVIF")
-                    .font(StFont.body(13, .semibold))
-                    .foregroundStyle(Color.stTextPrimary.opacity(0.6))
+            if let snapshot {
+                Image(nsImage: snapshot)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: side, height: side * 0.72)
+                    .clipShape(shape)
+                    .overlay(alignment: .bottomLeading) {
+                        Text("preview · 2 s")
+                            .font(StFont.body(10, .semibold))
+                            .foregroundStyle(Color.stTextPrimary.opacity(0.75))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.black.opacity(0.45), in: .capsule)
+                            .padding(10)
+                    }
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "video.fill")
+                        .font(.system(size: side * 0.20, weight: .semibold))
+                        .foregroundStyle(StTool.camera.tone)
+                        .shadow(color: StTool.camera.opacity(0.55), radius: 14)
+                    Text("\(count)")
+                        .font(StFont.body(side * 0.26, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.stTextPrimary)
+                    Text(isScanning ? "procurando câmeras…" : count == 1 ? "câmera ONVIF" : "câmeras ONVIF")
+                        .font(StFont.body(13, .semibold))
+                        .foregroundStyle(Color.stTextPrimary.opacity(0.6))
+                }
             }
         }
         .frame(width: side, height: side * 0.72)
+        .overlay(shape.strokeBorder(StTool.camera.opacity(0.22), lineWidth: 1))
+    }
+}
+
+// MARK: - Pad 2D
+
+/// Joystick de PTZ: o deslocamento do ponto vira pan/tilt normalizados.
+private struct PTZPad: View {
+    let isEnabled: Bool
+    let onBegin: () -> Void
+    let onChange: (CGPoint) -> Void
+    let onEnd: () -> Void
+
+    @State private var knob = CGPoint.zero
+    @State private var isDragging = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let radius = max(20, side / 2 - 18)
+            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+
+            ZStack {
+                Circle()
+                    .fill(StTool.camera.opacity(0.06))
+                Circle()
+                    .strokeBorder(StTool.camera.opacity(0.25), lineWidth: 1)
+                Circle()
+                    .strokeBorder(StTool.camera.opacity(0.14), lineWidth: 1)
+                    .padding(18)
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(width: 1, height: side - 46)
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(width: side - 46, height: 1)
+
+                Circle()
+                    .fill(StTool.camera.tone)
+                    .frame(width: 30, height: 30)
+                    .shadow(color: StTool.camera.opacity(0.55), radius: 9)
+                    .offset(x: knob.x * radius, y: knob.y * radius)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        if !isDragging {
+                            isDragging = true
+                            onBegin()
+                        }
+                        var x = (value.location.x - center.x) / radius
+                        var y = (value.location.y - center.y) / radius
+                        let length = hypot(x, y)
+                        if length > 1 {
+                            x /= length
+                            y /= length
+                        }
+                        knob = CGPoint(x: x, y: y)
+                        // No ONVIF, y positivo sobe.
+                        onChange(CGPoint(x: x, y: -y))
+                    }
+                    .onEnded { _ in
+                        isDragging = false
+                        knob = .zero
+                        onEnd()
+                    }
+            )
+            .opacity(isEnabled ? 1 : 0.45)
+            .allowsHitTesting(isEnabled)
+        }
+        .frame(height: 150)
     }
 }
 
