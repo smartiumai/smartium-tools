@@ -35,7 +35,8 @@ nonisolated enum ONVIFError: LocalizedError {
 
 nonisolated struct ONVIFSession: Sendable {
     let profileToken: String
-    let ptzHost: String
+    /// nil quando a câmera não expõe PTZ; o snapshot continua valendo.
+    let ptzHost: String?
 }
 
 actor ONVIFClient {
@@ -67,11 +68,13 @@ actor ONVIFClient {
             authorization = nil
         }
 
+        var capabilitiesLoaded = false
         if let capabilities = try? await post(
             to: deviceXAddr,
             action: "http://www.onvif.org/ver10/device/wsdl/GetCapabilities",
             body: #"<GetCapabilities xmlns="http://www.onvif.org/ver10/device/wsdl"><Category>All</Category></GetCapabilities>"#
         ) {
+            capabilitiesLoaded = true
             let document = xml(capabilities)
             ptzXAddr = url(
                 in: document,
@@ -84,7 +87,9 @@ actor ONVIFClient {
         }
 
         if mediaXAddr == nil { mediaXAddr = derivedService("media_service") }
-        if ptzXAddr == nil { ptzXAddr = derivedService("ptz_service") }
+        // Só chuta o caminho padrão do PTZ se a câmera não respondeu as
+        // capacidades; quando respondeu e não listou PTZ, ela não tem PTZ.
+        if ptzXAddr == nil, !capabilitiesLoaded { ptzXAddr = derivedService("ptz_service") }
 
         guard let mediaXAddr else { throw ONVIFError.invalidURL }
         let profilesData = try await post(
@@ -99,8 +104,10 @@ actor ONVIFClient {
         }
         profileToken = token
 
-        guard let ptzXAddr else { throw ONVIFError.noPTZ }
-        return ONVIFSession(profileToken: token, ptzHost: ptzXAddr.host ?? ptzXAddr.absoluteString)
+        return ONVIFSession(
+            profileToken: token,
+            ptzHost: ptzXAddr.map { $0.host ?? $0.absoluteString }
+        )
     }
 
     // MARK: Snapshot
