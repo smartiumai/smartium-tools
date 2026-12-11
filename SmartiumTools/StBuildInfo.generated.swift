@@ -10,13 +10,13 @@ import Foundation
 
 nonisolated enum StBuildInfo {
     static let identity = StBuildIdentity(
-        commit: "734eec5",
-        commitSubject: "fix(gimbal): re-tenta o BLE e adiciona Procurar de novo",
+        commit: "e052c4d",
+        commitSubject: "feat(onvif): respostas de compatibilidade para controladores",
         branch: "main",
         isDirty: false,
-        buildDate: Date(timeIntervalSince1970: 1797014499),
+        buildDate: Date(timeIntervalSince1970: 1797018892),
         version: "1.0",
         buildNumber: "2",
-        configuration: "Release"
+        configuration: "Debug"
     )
 }
