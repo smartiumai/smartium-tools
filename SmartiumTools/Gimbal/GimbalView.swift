@@ -227,6 +227,7 @@ final class GimbalModel {
     @ObservationIgnored private var heartbeat: Task<Void, Never>?
     @ObservationIgnored private var isAdopting = false
     @ObservationIgnored private var hasAdopted = false
+    @ObservationIgnored private var pendingONVIF: (pan: Double, tilt: Double, speed: Double)?
 
     /// Velocidade máxima do firmware (0,1°/s); 4000 ≈ 15°/s na prática.
     private static let maxSpeed = 4000.0
@@ -297,6 +298,12 @@ final class GimbalModel {
         pan = panDegrees
         tilt = tiltDegrees
         isAdopting = false
+
+        // Se o ONVIF mandou algo antes do gimbal aparecer, aplica agora.
+        if let pending = pendingONVIF {
+            pendingONVIF = nil
+            applyONVIF(pan: pending.pan, tilt: pending.tilt, speed: pending.speed)
+        }
     }
 
     private func sendIfNeeded() {
@@ -307,6 +314,7 @@ final class GimbalModel {
     /// Entrada ONVIF: pan/tilt em graus e velocidade 0...100. O gimbal usa
     /// posição absoluta com trava, então cada comando é um alvo.
     func applyONVIF(pan: Double, tilt: Double, speed: Double) {
+        pendingONVIF = (pan, tilt, speed)
         isAdopting = true
         self.pan = min(180, max(-180, pan))
         self.tilt = min(90, max(-90, tilt))
