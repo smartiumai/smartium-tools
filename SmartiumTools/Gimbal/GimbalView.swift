@@ -44,6 +44,7 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
     @ObservationIgnored private var peripheral: CBPeripheral?
     @ObservationIgnored private var writeCharacteristic: CBCharacteristic?
     @ObservationIgnored private var scanTimeout: Task<Void, Never>?
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
 
     func start() {
         guard central == nil else { return }
@@ -53,6 +54,8 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
     func stop() {
         scanTimeout?.cancel()
         scanTimeout = nil
+        retryTask?.cancel()
+        retryTask = nil
         if let central, let peripheral {
             central.cancelPeripheralConnection(peripheral)
         }
@@ -79,6 +82,8 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
 
     private func discover() {
         guard let central else { return }
+        retryTask?.cancel()
+        retryTask = nil
         onPhase?(.searching)
         if let connected = pick(central.retrieveConnectedPeripherals(withServices: [serviceUUID])) {
             connect(connected)
@@ -95,7 +100,20 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
                 self.connect(connected)
             } else {
                 self.onPhase?(.unavailable)
+                self.scheduleRetry()
             }
+        }
+    }
+
+    /// Se o gimbal for ligado depois do app, continua tentando sozinho.
+    private func scheduleRetry() {
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, !Task.isCancelled,
+                  self.central?.state == .poweredOn,
+                  self.peripheral == nil else { return }
+            self.discover()
         }
     }
 
@@ -116,6 +134,8 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
         rssi RSSI: NSNumber
     ) {
         guard self.peripheral == nil else { return }
+        retryTask?.cancel()
+        retryTask = nil
         central.stopScan()
         connect(peripheral)
     }
@@ -127,7 +147,7 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         self.peripheral = nil
         onPhase?(.unavailable)
-        discover()
+        scheduleRetry()
     }
 
     func centralManager(
@@ -146,6 +166,7 @@ final class GimbalLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == serviceUUID }) else {
             onPhase?(.unavailable)
+            scheduleRetry()
             return
         }
         peripheral.discoverCharacteristics([writeUUID, notifyUUID], for: service)
@@ -261,6 +282,14 @@ final class GimbalModel {
         heartbeat?.cancel()
         heartbeat = nil
         link.stop()
+    }
+
+    /// Botão "Procurar de novo": reinicia a conexão BLE do zero.
+    func refresh() {
+        link.stop()
+        hasAdopted = false
+        phase = .searching
+        link.start()
     }
 
     /// `state` do frame de status, em texto.
@@ -395,6 +424,17 @@ struct GimbalView: View {
                 tool: .gimbal,
                 status: model.headerStatus
             )
+            HStack {
+                Spacer(minLength: 0)
+                Button {
+                    model.refresh()
+                } label: {
+                    Label("Procurar de novo", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(model.phase == .searching)
+            }
             GimbalPositionField(
                 pan: $model.pan,
                 tilt: $model.tilt,

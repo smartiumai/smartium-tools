@@ -32,6 +32,7 @@ scripts/run_iphone_device.sh <UDID> --console
 - O Mac é um **dispositivo ONVIF de entrada**: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery. Aceita `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop` com pan, tilt e velocidade, e repassa os três ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot ou comando de saída para a rede.
 - ONVIF **não é uma ferramenta/aba**: é uma entrada do gimbal, com card dentro de `GimbalView.swift` (servidor liga/desliga, endereço, último comando). O servidor sobe junto com o app no Mac.
 - Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 8080.
+- O BLE re-tenta achar o gimbal a cada 3 s (se ele for ligado depois do app); o botão **Procurar de novo** reinicia a conexão do zero.
 
 ## Splash de build (desenvolvimento)
 
