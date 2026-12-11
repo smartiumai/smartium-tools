@@ -10,11 +10,11 @@ import Foundation
 
 nonisolated enum StBuildInfo {
     static let identity = StBuildIdentity(
-        commit: "7564238",
-        commitSubject: "chore(build): build info com PTZ opcional",
+        commit: "1983df7",
+        commitSubject: "feat(onvif): Mac recebe PTZ ONVIF e move o gimbal por Bluetooth",
         branch: "main",
-        isDirty: true,
-        buildDate: Date(timeIntervalSince1970: 1796996017),
+        isDirty: false,
+        buildDate: Date(timeIntervalSince1970: 1796996080),
         version: "1.0",
         buildNumber: "2",
         configuration: "Release"
