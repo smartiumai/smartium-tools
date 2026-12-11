@@ -56,6 +56,7 @@ struct StBuildSplash: View {
             .padding(.horizontal, Self.horizontalPadding)
             .padding(.vertical, Self.verticalPadding)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: onDismiss)
         .accessibilityElement(children: .ignore)
@@ -123,15 +124,7 @@ struct StBuildSplash: View {
                 #endif
             }
 
-            #if os(watchOS)
-            // A tela do relógio é pequena: o splash fica até o OK.
-            Button("OK", action: onDismiss)
-                .buttonStyle(.borderedProminent)
-                .tint(StTool.form.tone)
-                .font(StFont.body(Self.okSize, .bold))
-                .frame(maxWidth: .infinity)
-                .padding(.top, Self.okPadding)
-            #else
+            #if !os(watchOS)
             Text("Toque para fechar")
                 .font(StFont.body(Self.hintSize))
                 .foregroundStyle(Color.stTextQuaternary)
@@ -220,8 +213,6 @@ struct StBuildSplash: View {
     private static let valueSize: CGFloat = 10
     private static let labelWidth: CGFloat = 34
     private static let dividerPadding: CGFloat = 0
-    private static let okSize: CGFloat = 12
-    private static let okPadding: CGFloat = 0
     #else
     private static let contentWidth: CGFloat = 380
     private static let horizontalPadding: CGFloat = 24
@@ -265,7 +256,7 @@ private struct StBuildSplashModifier: ViewModifier {
             }
             .task {
                 #if os(watchOS)
-                // Sem tempo limite no relógio: só o OK (ou um toque) fecha.
+                // Sem tempo limite no relógio: qualquer toque passa.
                 #else
                 try? await Task.sleep(for: Duration.seconds(3.6))
                 dismiss()

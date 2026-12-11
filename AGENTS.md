@@ -30,7 +30,7 @@ scripts/run_iphone_device.sh <UDID> --console
 ## Splash de build (desenvolvimento)
 
 - `scripts/generate-build-info.sh <SmartiumTools|SmartiumWatch>` roda antes de compilar nesses dois targets e grava `StBuildInfo.generated.swift` no target com commit, assunto, branch, sujeira, data/hora, versão e configuração. Os dois arquivos são **versionados**: commite-os junto de cada build que rodar.
-- `Shared/StBuildSplash.swift` mostra essa identidade ao abrir o app (iPhone/Mac e Watch), em Debug e nas builds locais de Release (`SMARTIUM_BUILD_SPLASH`). No Watch não fecha sozinho: tem botão **OK**.
+- `Shared/StBuildSplash.swift` mostra essa identidade ao abrir o app (iPhone/Mac e Watch), em Debug e nas builds locais de Release (`SMARTIUM_BUILD_SPLASH`). No Watch não fecha sozinho: qualquer toque na tela passa.
 - Não edite os `StBuildInfo.generated.swift` à mão; compile (ou rode o script) para atualizar.
 
 ## Contratos de estado
