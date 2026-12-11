@@ -734,3 +734,94 @@ scripts/run_iphone_device.sh <UDID> --console
 ## 2026-12-11 17:28 — Luiz
 
 E cara, acho que o Wirecast não trabalha com ONVIF não, hein? Só VISCA*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/5CD9859D-2944-4C81-90F0-3B2F1C145882/Image.png]*
+
+## 2026-12-11 17:34 — Spike
+
+Boa — Wirecast é VISCA, então implementei a entrada **VISCA over IP** junto com a ONVIF.
+
+No Wirecast, deixa exatamente como está na sua tela:
+- Protocolo: **Lumens (VISCA/UDP)**
+- IP: `192.168.0.104` (o do Mac)
+- Porta: **52381**
+- Endereço VISCA: **1**
+
+O app já está com o “PTZ de rede” ligado, servindo ONVIF (`:8080`) e VISCA (`:52381`). O direcional deve mover o gimbal; os presets também (salvar/recuperar). Zoom, foco e exposição o Wirecast pode mandar, mas o gimbal ignora — não tem esses eixos.
+
+Testei com um cliente VISCA: pan/tilt moveram o gimbal físico, o inquérito de posição respondeu e o card mostrou `pan/tilt/vel`. Build macOS OK; commits `e82d151` e `b482233`, no `origin/main`.
+
+Se o Wirecast insistir em “Desconectado”, me diz que eu adiciono o ACK que ele estiver esperando.
+
+## 2026-12-11 17:34 — app
+
+<background_command_finished>
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+</background_command_finished>
+This note is from the Spike app, not from the person: a command you left running in the background has ended. Tell the person briefly what came of it, and do not start the same work again. If it was a wait you set to look at something again and the person asked you to keep watching, look, say what you found in a line, and set the next wait the same way. Look at what it left behind (its log, its result files) before you say what came of it.
+
+## 2026-12-11 17:34 — Spike
+
+Os STools de teste que abri para validar o VISCA já fecharam — nada ficou rodando em background.
+
+## 2026-12-11 17:37 — Luiz
+
+*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/8DB8D1D7-FB9E-4431-B02B-AB85A30CCDDF/Image.webp]*
+
+## 2026-12-11 17:37 — Luiz
+
+https://mimolive.com
+
+## 2026-12-11 17:37 — Spike
+
+mimoLive é outro caminho: ele controla PTZ por **Axis (VAPIX)**, **PTZOptics (VISCA over IP)** ou **NDI**. ONVIF genérico não aparece na lista dele.
+
+O nosso VISCA em `52381` pode encaixar no layer **PTZOptics**, se ele não exigir comandos específicos da marca — vale testar. Se ele só aceitar NDI, aí é outro projeto: precisaria de um stream NDI com metadata de PTZ, não só o controle.
+
+## 2026-12-11 17:37 — Luiz
+
+Para mim, cara, é o melhor que existe.
+
+## 2026-12-11 17:37 — Spike
+
+mimoLive é muito bom mesmo — Mac-native, NDI de primeira. O único detalhe é que o PTZ dele é por layer de marca; o nosso VISCA pode entrar como PTZOptics. Se ele aceitar, fica redondo.
+
+## 2026-12-11 17:38 — Luiz
+
+Cara, mas a plataforma que a gente precisa mais estar compatível com um VMX, cara. Acho que eu vou, eu tenho a licença, acho que eu vou botar um Windows aqui virtual.
+
+## 2026-12-11 17:39 — Luiz
+
+vMIX
+
+## 2026-12-11 17:39 — Spike
+
+vMix, isso. E a boa notícia: **vMix não fala ONVIF**; ele fala **VISCA over IP** (Sony) ou VISCA UDP (PTZOptics). O nosso servidor é exatamente Sony VISCA over IP em **UDP 52381** — é o encaixe certo.
+
+No vMix:
+- Adiciona o input de vídeo da câmera e habilita **PTZ**.
+- Device Type: **Sony VISCA over IP** → IP `192.168.0.104`, porta 52381.
+- Se o tipo Sony não aceitar a porta, usa **PTZ Optics VISCA UDP** com `192.168.0.104:52381`.
+
+Sobre o Windows virtual: vMix é x86 e usa GPU; em Windows ARM/Parallels roda por emulação e pode engasgar. Pra testar o PTZ serve; pra vídeo, eu não apostaria. ([vMix PTZ](https://docs.vmix.com/knowledgebase/article.aspx/97/ptz-controls-in-vmix), [Sony VISCA over IP](https://www.vmix.com/knowledgebase/article.aspx/137/streaming-settings), [vMix sem ONVIF](https://forums.vmix.com/posts/t18563-ptz-from-stream-input))
+
+## 2026-12-11 17:39 — Luiz
+
+Licença cara não é da Sony essa porra?
+
+## 2026-12-11 17:40 — Spike
+
+VISCA é da Sony, sim — mas é protocolo aberto de fato, sem licença/royalty pra implementar. PTZOptics, Lumens, Avonic e um monte de gente usa à vontade.
+
+O “Sony VISCA over IP” no vMix é só o **formato do pacote** (cabeçalho de 8 bytes, UDP 52381), não exige câmera nem licença Sony. A tua licença do vMix é do vMix, não da Sony.
+
+E o nosso servidor fala exatamente esse formato — por isso deve encaixar.
+
+## 2026-12-11 17:41 — Luiz
+
+Então manda um ONVIF para casa do caralho, bicho. vamos de VISCA. Só porra chinesa aí, vamos de vif, cá.
