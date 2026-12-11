@@ -160,10 +160,23 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
         switch name {
         case "GetCapabilities": return capabilities()
         case "GetServices": return services()
+        case "GetServiceCapabilities": return serviceCapabilities(path: request.path)
         case "GetDeviceInformation": return deviceInformation()
+        case "GetSystemDateAndTime": return systemDateAndTime()
+        case "GetScopes": return scopes()
+        case "GetHostname": return hostname()
+        case "GetNetworkInterfaces": return networkInterfaces()
         case "GetProfiles": return profiles()
         case "GetVideoSources": return videoSources()
-        case "GetConfigurationOptions": return configurationOptions()
+        case "GetVideoSourceConfigurations": return videoSourceConfigurations()
+        case "GetVideoEncoderConfigurations": return videoEncoderConfigurations()
+        case "GetNodes": return nodes()
+        case "GetNode": return node()
+        case "GetConfigurations", "GetCompatibleConfigurations": return configurations()
+        case "GetConfiguration": return configuration()
+        case "GetPresets": return envelope("<tptz:GetPresetsResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\"/>")
+        case "GetConfigurationOptions":
+            return configurationOptions()
         case "GetStatus":
             return status()
         case "ContinuousMove", "AbsoluteMove", "RelativeMove":
@@ -304,6 +317,133 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
             <tt:UtcTime>\(ISO8601DateFormatter().string(from: Date()))</tt:UtcTime>
           </tptz:PTZStatus>
         </tptz:GetStatusResponse>
+        """)
+    }
+
+    // MARK: Compatibilidade (controladores reais)
+
+    private func serviceCapabilities(path: String) -> String {
+        if path.contains("ptz") {
+            return envelope("<tptz:GetServiceCapabilitiesResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\"><tptz:Capabilities MaxPresets=\"0\"/></tptz:GetServiceCapabilitiesResponse>")
+        }
+        if path.contains("media") {
+            return envelope("<trt:GetServiceCapabilitiesResponse><trt:Capabilities SnapshotUri=\"false\" Rotation=\"false\" VideoSourceMode=\"false\" OSD=\"false\"/></trt:GetServiceCapabilitiesResponse>")
+        }
+        return envelope("<tds:GetServiceCapabilitiesResponse><tds:Capabilities NetworkInterfaces=\"true\" DiscoveryResolve=\"true\" SystemDateAndTime=\"true\"/></tds:GetServiceCapabilitiesResponse>")
+    }
+
+    private func systemDateAndTime() -> String {
+        let now = Date()
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let u = utc.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now)
+        let l = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now)
+
+        func dateTime(_ c: DateComponents) -> String {
+            """
+            <tt:Time><tt:Hour>\(c.hour ?? 0)</tt:Hour><tt:Minute>\(c.minute ?? 0)</tt:Minute><tt:Second>\(c.second ?? 0)</tt:Second></tt:Time>
+            <tt:Date><tt:Year>\(c.year ?? 2026)</tt:Year><tt:Month>\(c.month ?? 1)</tt:Month><tt:Day>\(c.day ?? 1)</tt:Day></tt:Date>
+            """
+        }
+
+        return envelope("""
+        <tds:GetSystemDateAndTimeResponse><tds:SystemDateAndTime>
+          <tt:DateTimeType>Manual</tt:DateTimeType>
+          <tt:DaylightSavings>false</tt:DaylightSavings>
+          <tt:UTCDateTime>\(dateTime(u))</tt:UTCDateTime>
+          <tt:LocalDateTime>\(dateTime(l))</tt:LocalDateTime>
+        </tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>
+        """)
+    }
+
+    private func scopes() -> String {
+        envelope("""
+        <tds:GetScopesResponse>
+          <tds:Scopes><tt:ScopeDef>Fixed</tt:ScopeDef><tt:ScopeItem>onvif://www.onvif.org/name/STools%20Gimbal</tt:ScopeItem></tds:Scopes>
+          <tds:Scopes><tt:ScopeDef>Fixed</tt:ScopeDef><tt:ScopeItem>onvif://www.onvif.org/hardware/STools</tt:ScopeItem></tds:Scopes>
+        </tds:GetScopesResponse>
+        """)
+    }
+
+    private func hostname() -> String {
+        envelope("<tds:GetHostnameResponse><tds:HostnameInformation><tt:Name>stools-gimbal</tt:Name></tds:HostnameInformation></tds:GetHostnameResponse>")
+    }
+
+    private func networkInterfaces() -> String {
+        let ip = localIPv4() ?? "127.0.0.1"
+        return envelope("""
+        <tds:GetNetworkInterfacesResponse>
+          <tds:NetworkInterfaces token="eth0">
+            <tt:Enabled>true</tt:Enabled>
+            <tt:Info><tt:Name>eth0</tt:Name></tt:Info>
+            <tt:IPv4>
+              <tt:Enabled>true</tt:Enabled>
+              <tt:Config><tt:Manual><tt:Address>\(ip)</tt:Address><tt:PrefixLength>24</tt:PrefixLength></tt:Manual></tt:Config>
+            </tt:IPv4>
+          </tds:NetworkInterfaces>
+        </tds:GetNetworkInterfacesResponse>
+        """)
+    }
+
+    private func ptzSpaces() -> String {
+        """
+        <tt:SupportedPTZSpaces>
+          <tt:AbsolutePanTiltPositionSpace><tt:URI>http://www.onvif.org/ver10/tptz/PanTiltSpaces/PositionGenericSpace</tt:URI><tt:XRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:XRange><tt:YRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:YRange></tt:AbsolutePanTiltPositionSpace>
+          <tt:RelativePanTiltTranslationSpace><tt:URI>http://www.onvif.org/ver10/tptz/PanTiltSpaces/TranslationGenericSpace</tt:URI><tt:XRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:XRange><tt:YRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:YRange></tt:RelativePanTiltTranslationSpace>
+          <tt:ContinuousPanTiltVelocitySpace><tt:URI>http://www.onvif.org/ver10/tptz/PanTiltSpaces/VelocityGenericSpace</tt:URI><tt:XRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:XRange><tt:YRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:YRange></tt:ContinuousPanTiltVelocitySpace>
+        </tt:SupportedPTZSpaces>
+        """
+    }
+
+    private func nodeXML() -> String {
+        """
+        <tptz:PTZNode token="gimbal-node" FixedHomePosition="false">
+          <tt:Name>Gimbal SLF-10</tt:Name>
+          <tt:SupportedPTZSpaces>\(ptzSpaces())</tt:SupportedPTZSpaces>
+        </tptz:PTZNode>
+        """
+    }
+
+    private func nodes() -> String {
+        envelope("<tptz:GetNodesResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\">\(nodeXML())</tptz:GetNodesResponse>")
+    }
+
+    private func node() -> String {
+        envelope("<tptz:GetNodeResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\">\(nodeXML())</tptz:GetNodeResponse>")
+    }
+
+    private func configurationXML() -> String {
+        """
+        <tptz:PTZConfiguration token="ptz">
+          <tt:Name>PTZ</tt:Name><tt:UseCount>1</tt:UseCount><tt:NodeToken>gimbal-node</tt:NodeToken>
+          <tt:DefaultAbsolutePantTiltPositionSpace>http://www.onvif.org/ver10/tptz/PanTiltSpaces/PositionGenericSpace</tt:DefaultAbsolutePantTiltPositionSpace>
+          <tt:DefaultRelativePantTiltTranslationSpace>http://www.onvif.org/ver10/tptz/PanTiltSpaces/TranslationGenericSpace</tt:DefaultRelativePantTiltTranslationSpace>
+          <tt:DefaultContinuousPantTiltVelocitySpace>http://www.onvif.org/ver10/tptz/PanTiltSpaces/VelocityGenericSpace</tt:DefaultContinuousPantTiltVelocitySpace>
+        </tptz:PTZConfiguration>
+        """
+    }
+
+    private func configurations() -> String {
+        envelope("<tptz:GetConfigurationsResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\">\(configurationXML())</tptz:GetConfigurationsResponse>")
+    }
+
+    private func configuration() -> String {
+        envelope("<tptz:GetConfigurationResponse xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\">\(configurationXML())</tptz:GetConfigurationResponse>")
+    }
+
+    private func videoSourceConfigurations() -> String {
+        envelope("""
+        <trt:GetVideoSourceConfigurationsResponse>
+          <trt:Configurations token="vsc"><tt:Name>Video</tt:Name><tt:UseCount>1</tt:UseCount><tt:SourceToken>vs</tt:SourceToken></trt:Configurations>
+        </trt:GetVideoSourceConfigurationsResponse>
+        """)
+    }
+
+    private func videoEncoderConfigurations() -> String {
+        envelope("""
+        <trt:GetVideoEncoderConfigurationsResponse>
+          <trt:Configurations token="vec"><tt:Name>JPEG</tt:Name><tt:UseCount>1</tt:UseCount><tt:Encoding>JPEG</tt:Encoding><tt:Resolution><tt:Width>1920</tt:Width><tt:Height>1080</tt:Height></tt:Resolution><tt:Quality>5</tt:Quality></trt:Configurations>
+        </trt:GetVideoEncoderConfigurationsResponse>
         """)
     }
 
