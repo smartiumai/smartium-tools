@@ -376,6 +376,7 @@ final class GimbalModel {
 /// Tela Desautomação: o operador comanda o gimbal à mão, sem presets automáticos.
 struct GimbalView: View {
     private var model = GimbalModel.shared
+    private var onvif = ONVIFBridgeModel.shared
     @AppStorage("st.gimbal.readOnly") private var isReadOnly = false
 
     var body: some View {
@@ -400,6 +401,7 @@ struct GimbalView: View {
                 isEnabled: model.phase == .connected && !isReadOnly,
                 hint: isReadOnly ? "Modo leitura: os controles físicos do gimbal mandam" : "Arraste para pan e tilt"
             )
+            onvifCard
             StField("Modo leitura", hint: "Só observa o gimbal; não manda comando nem trava a posição") {
                 HStack(spacing: 12) {
                     Toggle("Somente leitura", isOn: $isReadOnly)
@@ -436,6 +438,80 @@ struct GimbalView: View {
         }
         .onChange(of: isReadOnly) { _, newValue in
             model.isReadOnly = newValue
+        }
+    }
+}
+
+// MARK: - ONVIF (entrada do gimbal)
+
+extension GimbalView {
+    /// ONVIF não é uma ferramenta: é uma entrada a mais para este gimbal.
+    var onvifCard: some View {
+        StCard(.tinted(.gimbal, strength: 0.09), padding: 14, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(StFont.body(16, .semibold))
+                    .foregroundStyle(StTool.gimbal.tone)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(StTool.gimbal.opacity(0.16)))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ONVIF")
+                        .font(StFont.body(14, .bold))
+                        .foregroundStyle(Color.stTextPrimary)
+                    Text(onvif.isRunning ? "Entrada PTZ · pan, tilt e velocidade" : "Servidor parado")
+                        .font(StFont.body(11))
+                        .foregroundStyle(Color.stTextPrimary.opacity(0.55))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                Toggle("ONVIF", isOn: Binding(
+                    get: { onvif.isRunning || onvif.isStarting },
+                    set: { $0 ? onvif.start() : onvif.stop() }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .tint(StTool.gimbal.tone)
+            }
+
+            Text(onvif.address.isEmpty ? "http://\(localIPv4() ?? "localhost"):8080/onvif/device_service" : onvif.address)
+                .font(StFont.code(10.5))
+                .foregroundStyle(onvif.isRunning ? StTool.gimbal.tone : Color.stTextPrimary.opacity(0.5))
+                .textSelection(.enabled)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let error = onvif.error {
+                Text(error)
+                    .font(StFont.body(11))
+                    .foregroundStyle(StTool.voice.tone)
+                    .lineLimit(2)
+            }
+
+            if onvif.lastAt != nil {
+                HStack(spacing: 18) {
+                    onvifValue("PAN", String(format: "%.1f°", onvif.panDegrees))
+                    onvifValue("TILT", String(format: "%.1f°", onvif.tiltDegrees))
+                    onvifValue("VEL.", "\(Int(onvif.speedPercent.rounded()))%")
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func onvifValue(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(StFont.body(9, .bold))
+                .tracking(0.7)
+                .foregroundStyle(Color.stTextPrimary.opacity(0.45))
+            Text(value)
+                .font(StFont.code(13))
+                .foregroundStyle(Color.stTextPrimary)
+                .monospacedDigit()
         }
     }
 }
