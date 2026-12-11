@@ -10,11 +10,11 @@ import Foundation
 
 nonisolated enum StBuildInfo {
     static let identity = StBuildIdentity(
-        commit: "e052c4d",
-        commitSubject: "feat(onvif): respostas de compatibilidade para controladores",
+        commit: "e82d151",
+        commitSubject: "feat(visca): entrada VISCA over IP para o Wirecast",
         branch: "main",
         isDirty: false,
-        buildDate: Date(timeIntervalSince1970: 1797018892),
+        buildDate: Date(timeIntervalSince1970: 1797021235),
         version: "1.0",
         buildNumber: "2",
         configuration: "Debug"
