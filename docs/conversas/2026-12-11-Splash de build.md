@@ -203,3 +203,19 @@ Continue the current task autonomously until every plan step is complete. Do not
 ## 2026-12-11 10:15 — Luiz
 
 Cara, foi mal, te dei um stop aqui sem querer, cara.
+
+## 2026-12-11 10:22 — Spike
+
+Feito o basicão do ONVIF, na ordem que você pediu.
+
+- **Nova aba “Câmeras” (só no Mac)**: WS-Discovery manda o Probe multicast em `239.255.255.250:3702`, lê os `ProbeMatch` e lista nome, host e hardware. O macOS pede “Permitir” na primeira busca (rede local); já deixei os entitlements e o `NSLocalNetworkUsageDescription`.
+- **PTZ ligado**: pega `GetCapabilities`, escolhe o primeiro perfil de mídia e manda `ContinuousMove`/`Stop` (SOAP 1.2, com fallback pra ver10). Login básico opcional por câmera.
+- **Painel de velocidade igual ao do Desautomação**: 0–100%. Testei a escala: 60% manda `0.300`, 100% manda `0.500`. As setas dão um toque de 0,45 s e param sozinhas; tem botão de parar.
+- **Teste real feito com câmera falsa**: subi um respondedor WS-Discovery + servidor SOAP local. O app achou “Portao Teste”, conectou no perfil `profile_1`, mandou os movimentos e os `Stop` certinhos.
+- **Builds**: macOS Debug e iPhone/Watch Release OK.
+
+Commits no `origin/main`: `1215b34` (feature), `a4ac390` (build info). O próximo passo natural é o live view RTSP e, depois, o pad 2D no lugar das setas. Se tiver uma câmera ONVIF na rede, me passa o IP que eu testo de verdade.
+
+## 2026-12-11 10:22 — Luiz
+
+Eu vou na rua, enquanto isso tu vai fazendo aí, tá? E eu vejo no iPhone se você concluiu. Até mais.
