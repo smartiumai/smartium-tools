@@ -159,7 +159,7 @@ nonisolated enum StToolDestination: String, AppEnum, Codable, Sendable {
         .staging: "Staging",
         .monitor: "Monitor",
         .form: "Formulário",
-        .gimbal: "Gimbal",
+        .gimbal: "Desautomação",
     ]
 }
 

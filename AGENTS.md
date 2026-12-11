@@ -13,19 +13,25 @@
 
 - Ambiente atual: Xcode **27.3** (`xcodebuild -version`); deployment targets iOS/macOS/watchOS **27.2**. Não confunda versão do Xcode com deployment target.
 - Execute a validação no **iPhone físico**, não adote simulador como padrão. Assinatura precisa de equipe com acesso aos containers existentes. O app compila/embute a extensão; a dependência e o embedding do Watch existem **somente no iOS**. Mudanças em `Shared/` exigem verificar os três targets (um build macOS não verifica Watch).
-- O projeto tem configuração padrão **Release**; passe `-configuration Debug` explicitamente nos builds de desenvolvimento.
+- Builds de **iOS/Watch para aparelho vão sempre em Release** (o download de símbolos do watchOS não funciona em Debug; sem debugger). O projeto tem configuração padrão Release; só o build de desenvolvimento para o Mac usa `-configuration Debug`.
 
 ```sh
 xcrun devicectl list devices
-xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Debug -destination 'id=<UDID>' build
+xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Release -destination 'id=<UDID>' build
 xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Debug -destination 'platform=macOS' build
-# Compila App Debug, instala e abre no iPhone desbloqueado; --console é opcional.
+# Compila App Release, instala e abre no iPhone desbloqueado; --console é opcional.
 scripts/run_iphone_device.sh <UDID> --console
 ```
 
-- O script usa `-allowProvisioningUpdates` e o DerivedData configurado no Xcode. `App Debug` e `SmartiumTools` executam o app; `SmartiumWatch` executa o Watch; `Widget Debug`/`Widget Release` executam a extensão via SpringBoard, não o app.
+- O script usa `-allowProvisioningUpdates` e o DerivedData configurado no Xcode. `App Release` e `SmartiumTools` executam o app; `SmartiumWatch` executa o Watch; `Widget Debug`/`Widget Release` executam a extensão via SpringBoard, não o app.
 - MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
 - Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
+
+## Splash de build (desenvolvimento)
+
+- `scripts/generate-build-info.sh <SmartiumTools|SmartiumWatch>` roda antes de compilar nesses dois targets e grava `StBuildInfo.generated.swift` no target com commit, assunto, branch, sujeira, data/hora, versão e configuração. Os dois arquivos são **versionados**: commite-os junto de cada build que rodar.
+- `Shared/StBuildSplash.swift` mostra essa identidade ao abrir o app (iPhone/Mac e Watch), em Debug e nas builds locais de Release (`SMARTIUM_BUILD_SPLASH`). No Watch não fecha sozinho: tem botão **OK**.
+- Não edite os `StBuildInfo.generated.swift` à mão; compile (ou rode o script) para atualizar.
 
 ## Contratos de estado
 

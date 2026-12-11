@@ -18,6 +18,7 @@ struct SmartiumWatchApp: App {
                 .font(StFont.body(15))
                 .preferredColorScheme(.dark)
                 .onAppear { store.activate() }
+                .stBuildSplash(StBuildInfo.identity)
         }
     }
 }

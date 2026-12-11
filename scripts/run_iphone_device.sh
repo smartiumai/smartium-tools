@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Compila o scheme "App Debug", instala e abre o app num iPhone físico.
+# Compila o scheme "App Release", instala e abre o app num iPhone físico.
 #
 # Uso: scripts/run_iphone_device.sh <UDID> [--console]
 #   <UDID>      identificador do aparelho (veja: xcrun devicectl list devices)
@@ -28,7 +28,7 @@ fi
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 project="$project_dir/SmartiumTools.xcodeproj"
-scheme="App Debug"
+scheme="App Release"
 bundle_id="dev.smartium.SmartiumTools"
 
 echo "==> Compilando \"$scheme\" para $device"

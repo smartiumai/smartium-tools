@@ -107,7 +107,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
     case monitor
     /// Magenta. Form tab (v0.9).
     case form
-    /// Turquesa. Gimbal tab (controle BLE, só no Mac).
+    /// Turquesa. Desautomação tab (controle BLE, só no Mac).
     case gimbal
 
     var rgb: StRGB {
@@ -237,10 +237,17 @@ nonisolated enum StFont {
     static let family = "Nunito"
     /// PostScript name of `DigitalDotted-Mono.otf`, used by `StBigNumber` and `bigNumber(_:)`.
     static let numberFontName = "DigitalDottedFont-Regular"
+    /// PostScript name of `MonoidNerdFontMono-Regular.ttf`, for hashes and build data.
+    static let codeFontName = "MonoidNFM-Regular"
 
     /// UI text at a fixed size, for example `StFont.body(15, .semibold)`.
     static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .custom(family, fixedSize: size).weight(weight)
+    }
+
+    /// Monoid Nerd Font Mono at a fixed size, for code-like text (hashes, build data).
+    static func code(_ size: CGFloat) -> Font {
+        .custom(codeFontName, fixedSize: size)
     }
 
     /// Digital Dotted at a fixed size, for numbers the system draws itself, such

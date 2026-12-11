@@ -39,7 +39,7 @@ enum ToolTab: String, Hashable, CaseIterable {
     case .staging: "Staging"
     case .monitor: "Monitor"
     case .form: "Formulário"
-    case .gimbal: "Gimbal"
+    case .gimbal: "Desautomação"
     }
   }
 
@@ -78,7 +78,7 @@ struct ContentView: View {
     settings.ordered(availableTabs, id: \.rawValue).map(\.tabItem)
   }
 
-  /// Tabs shown on this platform. The Gimbal is driven only by the Mac;
+  /// Tabs shown on this platform. The Desautomação screen is driven only by the Mac;
   /// the iPhone stays on the gimbal and is not operated by hand (v0.14).
   private var availableTabs: [ToolTab] {
 #if os(macOS)

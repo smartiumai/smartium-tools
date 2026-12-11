@@ -18,7 +18,7 @@
     <key>NSCameraUsageDescription</key>
     <string>O SmartiumTools usa a câmera para exibir a imagem da aba Staging.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>O SmartiumTools controla o gimbal conectado por Bluetooth na aba Gimbal do Mac.</string>
+    <string>O SmartiumTools controla o gimbal conectado por Bluetooth na aba Desautomação do Mac.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>O SmartiumTools usa o microfone para recursos de áudio da aba Staging.</string>
     <key>UIAppFonts</key>
@@ -26,6 +26,7 @@
         <string>Arial Rounded Bold.ttf</string>
         <string>Nunito-Variable.ttf</string>
         <string>DigitalDotted-Mono.otf</string>
+        <string>MonoidNerdFontMono-Regular.ttf</string>
     </array>
     <key>ATSApplicationFontsPath</key>
     <string>.</string>

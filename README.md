@@ -34,7 +34,7 @@ xcrun devicectl list devices
 
 # Substitua <UDID> pelo identificador do aparelho
 xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools \
-  -configuration Debug -destination 'id=<UDID>' build
+  -configuration Release -destination 'id=<UDID>' build
 
 # Build para o Mac
 xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools \

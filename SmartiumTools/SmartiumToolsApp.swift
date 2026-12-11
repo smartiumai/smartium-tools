@@ -44,6 +44,7 @@ struct SmartiumToolsApp: App {
                     _ = await ICloudSettings.loadLimitimer()
                     await StSettingsStore.shared.syncWithICloud()
                 }
+                .stBuildSplash(StBuildInfo.identity)
         }
         #if os(macOS)
         // v0.2: content runs under the title bar; the sidebar starts 64pt down.

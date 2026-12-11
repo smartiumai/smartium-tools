@@ -26,11 +26,10 @@ struct WatchRootView: View {
                 WatchPage(tool: tool, store: store, glowID: glow?.tool == tool ? glow?.id : nil)
                     .tag(tool.rawValue)
             }
-#if DEBUG
-            // Sonda inercial (v0.14): quarta página, só em builds Debug.
+            // Sonda inercial (v0.14): quarta página. Fica também em Release,
+            // porque o Watch do dia a dia é compilado em Release pelo Xcode.
             WatchMotionPage()
                 .tag("sensor")
-#endif
         }
         .tabViewStyle(.verticalPage)
         .onAppear { applyFocus(store.focusEvent, animated: false) }

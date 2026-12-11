@@ -19,6 +19,9 @@ xcuserdata/
 .build/
 .swiftpm/
 
+# Xcode 27 project index cache
+SmartiumTools.xcodeproj/-Xcc/
+
 # Local environment configuration
 .env
 .env.*

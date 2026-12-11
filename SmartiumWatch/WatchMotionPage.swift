@@ -2,11 +2,11 @@
 //  WatchMotionPage.swift
 //  SmartiumWatch
 //
-//  Página de sonda (só em Debug): mostra a atitude relativa do relógio como um
-//  joystick e a posição integrada, para medir deriva no aparelho.
+//  Página de sonda: mostra a atitude relativa do relógio como um joystick e a
+//  posição integrada, para medir deriva no aparelho. Fica em Debug e Release:
+//  o Watch do dia a dia é compilado em Release pelo Xcode.
 //
 
-#if DEBUG
 import SwiftUI
 
 struct WatchMotionPage: View {
@@ -144,4 +144,3 @@ struct WatchMotionPage: View {
         }
     }
 }
-#endif
