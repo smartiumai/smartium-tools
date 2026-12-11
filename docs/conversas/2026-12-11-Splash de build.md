@@ -258,3 +258,112 @@ Os STools do Mac que abri para os testes do ONVIF já fecharam — nada
 ## 2026-12-11 10:30 — Luiz
 
 Cara, a culpa foi minha, eu não tinha passei um briefing direito. É o seguinte, sem câmera fake, câmera fake nenhuma, on-vife só entrada pro gimbal. Sem saída. Ou seja, vai implementar o protocolo On-Vifi somente input. Pan, it's tilt e velocidade. Os três parametros, mais nada. E você joga joga Bluetooth pro gimbal.
+
+## 2026-12-11 10:35 — Spike
+
+Refeito do jeito certo: ONVIF agora é só **entrada** para o gimbal.
+
+- O Mac virou um **dispositivo ONVIF** em `http://<IP-do-Mac>:8080/onvif/device_service`, achável por WS-Discovery (aparece como “STools Gimbal”).
+- Recebe `ContinuousMove`, `AbsoluteMove`, `RelativeMove` e `Stop` com **pan, tilt e velocidade** — nada de zoom, preset, câmera ou snapshot.
+- Converte: pan `-1…1` → `-180…180°`, tilt `-1…1` → `-90…90°`, velocidade `0…1` → `0…100%`; e manda o frame BLE `48 0D 02` para o gimbal. Se o gimbal ainda não conectou, guarda o último alvo e aplica quando adotar.
+- Removi descoberta de câmeras, cliente ONVIF, preview e a aba Câmeras. A aba agora é **ONVIF**, com servidor liga/desliga, endereço, último comando (pan/tilt/vel.) e estado do gimbal.
+- O servidor sobe junto com o app no Mac.
+- Testado com cliente SOAP: capabilities, profiles, AbsoluteMove, ContinuousMove, Stop, GetStatus e Probe de descoberta. Um AbsoluteMove `(-0.333, 0.444) @ 0.7` apareceu como `-59,9° / 40,0° / 70%`.
+- Builds macOS Debug e iPhone/Watch Release OK. Commits `1983df7`, `056c3cf` e `50a6d57`, no `origin/main`.
+
+Não testei o BLE com o gimbal físico porque não tem um aqui; o caminho é o `GimbalModel.applyONVIF`. Se o controlador exigir login, o próximo passo é usuário/senha no dispositivo ONVIF.
+
+## 2026-12-11 10:36 — app
+
+<background_command_finished>
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+</background_command_finished>
+This note is from the Spike app, not from the person: a command you left running in the background has ended. Tell the person briefly what came of it, and do not start the same work again. If it was a wait you set to look at something again and the person asked you to keep watching, look, say what you found in a line, and set the next wait the same way. Look at what it left behind (its log, its result files) before you say what came of it.
+
+## 2026-12-11 10:36 — Spike
+
+Os STools de teste que abri para validar o servidor ONVIF já fecharam — não ficou nada rodando em background. O servidor sobe de novo quando você abrir o app no Mac.
+
+## 2026-12-11 13:49 — Luiz
+
+# AGENTS.md instructions for /Users/luizinho/Developer/SmartiumTools
+
+<INSTRUCTIONS>
+These AGENTS.md instructions replace all previously provided AGENTS.md instructions.
+
+# Instruções do repositório
+
+## Projeto e limites de compilação
+
+- A fonte de verdade é `SmartiumTools.xcodeproj/project.xcproj`: formato JSON-like com vírgulas finais, não `project.pbxproj`. README e CLAUDE.md têm versões/caminhos antigos; confira configuração e membership no projeto antes de segui-los.
+- `SmartiumTools/` compila no app **e na extensão** por padrão. Um arquivo novo exclusivo do app exige entrada em `membership-exceptions` da extensão ou proteção integral com `#if SMARTIUM_APP`. Não copie listas de exclusão da documentação.
+- `Shared/` (tokens, fontes, snapshots e modelos de transporte Watch) pertence aos três targets: app, `SmartiumWidgetsExtension` e `SmartiumWatch`. Não introduza dependências exclusivas de iOS/macOS ali. `SmartiumWidgets/` e `SmartiumWatch/` pertencem somente aos respectivos targets.
+- Entrada do app: `SmartiumTools/SmartiumToolsApp.swift` → `ContentView.swift`; entrada Watch: `SmartiumWatch/SmartiumWatchApp.swift`. Estado/intents/Live Activities ficam em `SmartiumTools/SmartiumCapabilities/`; tipos de snapshot compartilhados ficam em `Shared/StSharedSnapshots.swift`.
+- Todos os targets usam isolamento padrão `MainActor` e approachable concurrency. Preserve `nonisolated`/`Sendable` nos modelos compartilhados e I/O coordenado fora da main thread. Proteja ActivityKit e AlarmKit com `canImport(...) && os(iOS)`.
+- O app vincula `Libraries.dev` via SPM, com revisão em `SmartiumTools.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. Orbes usam **fontes locais** em `SmartiumTools/ThinkingOrbsKit/`, também compiladas na extensão; não adicione `import ThinkingOrbsKit` do pacote remoto.
+
+## Compilar e validar
+
+- Ambiente atual: Xcode **27.3** (`xcodebuild -version`); deployment targets iOS/macOS/watchOS **27.2**. Não confunda versão do Xcode com deployment target.
+- Execute a validação no **iPhone físico**, não adote simulador como padrão. Assinatura precisa de equipe com acesso aos containers existentes. O app compila/embute a extensão; a dependência e o embedding do Watch existem **somente no iOS**. Mudanças em `Shared/` exigem verificar os três targets (um build macOS não verifica Watch).
+- Builds de **iOS/Watch para aparelho vão sempre em Release** (o download de símbolos do watchOS não funciona em Debug; sem debugger). O projeto tem configuração padrão Release; só o build de desenvolvimento para o Mac usa `-configuration Debug`.
+
+```sh
+xcrun devicectl list devices
+xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Release -destination 'id=<UDID>' build
+xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Debug -destination 'platform=macOS' build
+# Compila App Release, instala e abre no iPhone desbloqueado; --console é opcional.
+scripts/run_iphone_device.sh <UDID> --console
+```
+
+- O script usa `-allowProvisioningUpdates` e o DerivedData configurado no Xcode. `App Release` e `SmartiumTools` executam o app; `SmartiumWatch` executa o Watch; `Widget Debug`/`Widget Release` executam a extensão via SpringBoard, não o app.
+- MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
+- Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
+
+## ONVIF (aba ONVIF, só no Mac)
+
+- O Mac é um **dispositivo ONVIF de entrada**: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery. Aceita `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop` com pan, tilt e velocidade, e repassa os três ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot ou comando de saída para a rede.
+- `OnvifView.swift` mostra servidor, endereço, último comando e estado do gimbal; o servidor sobe junto com o app no Mac.
+- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 8080.
+
+## Splash de build (desenvolvimento)
+
+- `scripts/generate-build-info.sh <SmartiumTools|SmartiumWatch>` roda antes de compilar nesses dois targets e grava `StBuildInfo.generated.swift` no target com commit, assunto, branch, sujeira, data/hora, versão e configuração. Os dois arquivos são **versionados**: commite-os junto de cada build que rodar.
+- `Shared/StBuildSplash.swift` mostra essa identidade ao abrir o app (iPhone/Mac e Watch), em Debug e nas builds locais de Release (`SMARTIUM_BUILD_SPLASH`). No Watch não fecha sozinho: qualquer toque na tela passa.
+- Não edite os `StBuildInfo.generated.swift` à mão; compile (ou rode o script) para atualizar.
+
+## Contratos de estado
+
+- Preserve `group.dev.smartium.tools` (app/extensão) e `iCloud.dev.smartium.tools` (app). `StLiveSurfaces` publica snapshots no App Group; Watch recebe esses dados por WatchConnectivity, não por acesso ao App Group.
+- `ICloudSettings` mescla apenas as chaves de cada subsistema em `Documents/settings.json`: `saveAppSettings` grava `tabOrder`/`monitor`, `saveLimitimer` grava `limitimer`. Preserve chaves desconhecidas (exceto `obsoleteKeys`, hoje `appearance`) e cache em Application Support. Não substitua o documento por um encode dos ajustes; falhas de leitura devem impedir a gravação. Ajustes são relidos quando a cena fica ativa; campos Codable ausentes devem usar padrões compatíveis.
+- AlarmKit **já está implementado**: `AlarmKitView` + `StTimerService` no iOS. macOS usa `MacTimer/` com notificações e menu bar; não tente usar AlarmKit no Mac. O timer ativo é por dispositivo, não sincronizado via iCloud.
+- Watch é espelho **somente leitura** de voz/timer/monitor (`StWatchSync` → `StWatchStore`); só o pedido de estado “hello” volta ao iPhone. Preserve o limite de 30 s para contextos de amostras do Monitor e mensagens imediatas quando alcançável.
+- Deep links: `smartium://tool/<id>`, registrados em `ICloudInfo.plist` e interpretados por `StToolDestination`/`ContentView`. Controles usam `OpenToolIntent` e pending tool no App Group.
+- Live Activity do orbe: início/mudança de estado reiniciam os 5 s de destaque e movimento; mensagem/progresso não. Preserve Reduzir Movimento, cancelamento e expiração via `staleDate` sem depender de execução contínua em background.
+
+## Orbes e interface
+
+- `OrbSpec.swift` é gerado: não edite manualmente. `scripts/codegen-swift.ts`, `spec/orbs-spec.json` e `spec/orbs-golden.json` não estão disponíveis neste repo. Fórmulas locais devem preservar a transcrição TypeScript, constantes e precisão `Double`.
+- Tokens reutilizáveis estão em `Shared/StTokens.swift`, não no antigo `DesignSystem/StTokens.swift`. Componentes do app ficam em `SmartiumTools/DesignSystem/`. A interface é em português e intencionalmente dark-only.
+- `design/` contém backups manuais de handoffs; não os inclua em commits, mesmo aparecendo como untracked (não está no `.gitignore`).
+
+## Conversas e backup
+
+- O repositório é o backup. Toda conversa que rendeu trabalho é exportada **literal** para `docs/conversas/` com `python3 scripts/export-conversas.py --today` (ou `--thread <id> --title "Nome"`), e commitada. Ver `docs/conversas/README.md`.
+- Não resuma a conversa no lugar do texto: o arquivo guarda as mensagens como foram escritas.
+
+</INSTRUCTIONS>
+
+## 2026-12-11 13:49 — Luiz
+
+O ONVIF habita na desautomação. Ele Não é uma ferramenta em si. Ele faz parte do componente do gimbal, né? É simplesmente uma forma de conectar o gimbal.*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/12FBA5D1-1241-46DE-9B74-9B752246C846/Image.png]*
