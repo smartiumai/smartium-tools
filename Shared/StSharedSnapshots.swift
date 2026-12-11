@@ -149,7 +149,7 @@ nonisolated enum StWidgetMetric: String, AppEnum, CaseIterable, Sendable {
 
 /// Tabs an intent can open; raw values match `ToolTab`.
 nonisolated enum StToolDestination: String, AppEnum, Codable, Sendable {
-    case orb, voice, timer, staging, monitor, form, gimbal
+    case orb, voice, timer, staging, monitor, form, gimbal, camera
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Ferramenta"
     static let caseDisplayRepresentations: [StToolDestination: DisplayRepresentation] = [
@@ -160,6 +160,7 @@ nonisolated enum StToolDestination: String, AppEnum, Codable, Sendable {
         .monitor: "Monitor",
         .form: "Formulário",
         .gimbal: "Desautomação",
+        .camera: "Câmeras",
     ]
 }
 
@@ -191,6 +192,7 @@ nonisolated extension StToolDestination {
         case .monitor: self = .monitor
         case .form: self = .form
         case .gimbal: self = .gimbal
+        case .camera: self = .camera
         }
     }
 }

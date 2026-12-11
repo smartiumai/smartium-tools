@@ -27,6 +27,12 @@ scripts/run_iphone_device.sh <UDID> --console
 - MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
 - Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
 
+## ONVIF (aba Câmeras, só no Mac)
+
+- `SmartiumTools/ONVIF/` é app-only (`#if SMARTIUM_APP && os(macOS)`): `ONVIFDiscovery.swift` (WS-Discovery multicast 239.255.255.250:3702), `ONVIFClient.swift` (GetCapabilities, GetProfiles, ContinuousMove/Stop SOAP) e `CameraView.swift` (tela e painel de velocidade).
+- A descoberta precisa de `com.apple.security.network.client`/`server` nos entitlements e de `NSLocalNetworkUsageDescription`; o macOS pede permissão de rede local na primeira busca.
+- `StTool.camera`/`ToolTab.camera` existem para os tipos compilarem no iPhone/Watch, mas a aba é filtrada fora do Mac.
+
 ## Splash de build (desenvolvimento)
 
 - `scripts/generate-build-info.sh <SmartiumTools|SmartiumWatch>` roda antes de compilar nesses dois targets e grava `StBuildInfo.generated.swift` no target com commit, assunto, branch, sujeira, data/hora, versão e configuração. Os dois arquivos são **versionados**: commite-os junto de cada build que rodar.

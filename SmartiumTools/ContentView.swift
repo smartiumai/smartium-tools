@@ -17,6 +17,7 @@ enum ToolTab: String, Hashable, CaseIterable {
   case monitor
   case form
   case gimbal
+  case camera
 
   var tool: StTool {
     switch self {
@@ -27,6 +28,7 @@ enum ToolTab: String, Hashable, CaseIterable {
     case .monitor: .monitor
     case .form: .form
     case .gimbal: .gimbal
+    case .camera: .camera
     }
   }
 
@@ -40,6 +42,7 @@ enum ToolTab: String, Hashable, CaseIterable {
     case .monitor: "Monitor"
     case .form: "Formulário"
     case .gimbal: "Desautomação"
+    case .camera: "Câmeras"
     }
   }
 
@@ -84,7 +87,7 @@ struct ContentView: View {
 #if os(macOS)
     ToolTab.allCases
 #else
-    ToolTab.allCases.filter { $0 != .gimbal }
+    ToolTab.allCases.filter { $0 != .gimbal && $0 != .camera }
 #endif
   }
 
@@ -197,6 +200,12 @@ struct ContentView: View {
     case .gimbal:
 #if os(macOS)
       GimbalView()
+#else
+      EmptyView()
+#endif
+    case .camera:
+#if os(macOS)
+      CameraView()
 #else
       EmptyView()
 #endif
