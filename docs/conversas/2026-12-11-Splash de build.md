@@ -219,3 +219,42 @@ Commits no `origin/main`: `1215b34` (feature), `a4ac390` (build info). O próxim
 ## 2026-12-11 10:22 — Luiz
 
 Eu vou na rua, enquanto isso tu vai fazendo aí, tá? E eu vejo no iPhone se você concluiu. Até mais.
+
+## 2026-12-11 10:29 — Spike
+
+Enquanto você tava fora, avancei o ONVIF no Mac:
+
+- **Preview por snapshot**: `GetSnapshotUri` + JPEG atualizado a cada 2 s no painel grande da esquerda.
+- **Pad 2D no lugar das setas**: arrasta e ele manda pan/tilt contínuo a cada 150 ms com a velocidade do painel; soltou, manda `Stop`. Botão **Parar** continua lá.
+- **Câmera sem PTZ** agora também conecta e mostra o preview normalmente, só fica sem os controles.
+- Testei tudo com a câmera falsa: descoberta, perfis, snapshot, movimento contínuo e `Stop`. Builds macOS Debug e iPhone/Watch Release OK.
+
+Commits `1e24d65` → `7564238`, já no `origin/main`. A aba é no Mac; no iPhone você acompanha o chat. Próximo passo natural é o RTSP ao vivo. Quando chegar, se tiver uma câmera ONVIF na rede, me manda IP/usuário que eu testo de verdade.
+
+## 2026-12-11 10:29 — app
+
+<background_command_finished>
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+</background_command_finished>
+This note is from the Spike app, not from the person: a command you left running in the background has ended. Tell the person briefly what came of it, and do not start the same work again. If it was a wait you set to look at something again and the person asked you to keep watching, look, say what you found in a line, and set the next wait the same way. Look at what it left behind (its log, its result files) before you say what came of it.
+
+## 2026-12-11 10:29 — Spike
+
+Os STools do Mac que abri para os testes do ONVIF já fecharam — nada
+
+## 2026-12-11 10:30 — Luiz
+
+Cara, a culpa foi minha, eu não tinha passei um briefing direito. É o seguinte, sem câmera fake, câmera fake nenhuma, on-vife só entrada pro gimbal. Sem saída. Ou seja, vai implementar o protocolo On-Vifi somente input. Pan, it's tilt e velocidade. Os três parametros, mais nada. E você joga joga Bluetooth pro gimbal.
