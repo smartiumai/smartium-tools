@@ -18,7 +18,7 @@ import FoundationXML
 
 // MARK: - Comando
 
-nonisolated struct ONVIFPTZCommand: Sendable, Equatable {
+nonisolated struct PTZCommand: Sendable, Equatable {
     enum Kind: String, Sendable {
         case absolute
         case stop
@@ -31,14 +31,14 @@ nonisolated struct ONVIFPTZCommand: Sendable, Equatable {
     /// 0...1.
     var speed: Double
 
-    static let stopped = ONVIFPTZCommand(kind: .stop, pan: 0, tilt: 0, speed: 0)
+    static let stopped = PTZCommand(kind: .stop, pan: 0, tilt: 0, speed: 0)
 }
 
 // MARK: - HTTP/SOAP
 
 /// Servidor HTTP mínimo (SOAP 1.2) que expõe Device, Media e PTZ.
 nonisolated final class ONVIFServer: @unchecked Sendable {
-    var onCommand: (@Sendable (ONVIFPTZCommand) -> Void)?
+    var onCommand: (@Sendable (PTZCommand) -> Void)?
     /// running, endereço do device service, erro.
     var onState: (@Sendable (Bool, String?, String?) -> Void)?
 
@@ -51,8 +51,8 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
     private let port: UInt16
     private let panRange = 180.0
     private let tiltRange = 90.0
-    private let maxPanDegreesPerSecond = 60.0
-    private let maxTiltDegreesPerSecond = 30.0
+    private let maxPanDegreesPerSecond = 15.0
+    private let maxTiltDegreesPerSecond = 15.0
 
     private lazy var discovery = ONVIFDiscoveryResponder(queue: queue) { [weak self] in
         self?.baseURL() ?? "http://localhost:8080"
@@ -97,6 +97,18 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
             } catch {
                 self.onState?(false, nil, error.localizedDescription)
             }
+        }
+    }
+
+    /// Adota a posição atual do gimbal como ponto de partida dos movimentos
+    /// contínuos (senão o primeiro comando puxaria para o centro).
+    func adopt(pan: Double, tilt: Double) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.target = (
+                min(1, max(-1, pan / self.panRange)),
+                min(1, max(-1, tilt / self.tiltRange))
+            )
         }
     }
 
@@ -462,7 +474,7 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
             let speed = speed(in: document)
             stopMotion(keepTarget: true)
             target = (clamp(position.0, -1, 1), clamp(position.1, -1, 1))
-            onCommand?(ONVIFPTZCommand(kind: .absolute, pan: target.x, tilt: target.y, speed: speed))
+            onCommand?(PTZCommand(kind: .absolute, pan: target.x, tilt: target.y, speed: speed))
         case "RelativeMove":
             let translation = panTilt(in: document, element: "Translation") ?? (0, 0)
             let speed = speed(in: document)
@@ -471,7 +483,7 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
                 clamp(target.x + translation.0, -1, 1),
                 clamp(target.y + translation.1, -1, 1)
             )
-            onCommand?(ONVIFPTZCommand(kind: .absolute, pan: target.x, tilt: target.y, speed: speed))
+            onCommand?(PTZCommand(kind: .absolute, pan: target.x, tilt: target.y, speed: speed))
         default:
             break
         }
@@ -493,7 +505,7 @@ nonisolated final class ONVIFServer: @unchecked Sendable {
                 -1, 1
             )
             let speed = max(abs(self.velocity.x), abs(self.velocity.y))
-            self.onCommand?(ONVIFPTZCommand(
+            self.onCommand?(PTZCommand(
                 kind: .absolute,
                 pan: self.target.x,
                 tilt: self.target.y,

@@ -284,6 +284,9 @@ final class GimbalModel {
         link.stop()
     }
 
+    /// true depois que o primeiro status do gimbal chegou.
+    var isPositionAdopted: Bool { hasAdopted }
+
     /// Botão "Procurar de novo": reinicia a conexão BLE do zero.
     func refresh() {
         link.stop()
@@ -485,7 +488,7 @@ struct GimbalView: View {
 // MARK: - ONVIF (entrada do gimbal)
 
 extension GimbalView {
-    /// ONVIF não é uma ferramenta: é uma entrada a mais para este gimbal.
+    /// ONVIF/VISCA não são ferramentas: são entradas a mais para este gimbal.
     var onvifCard: some View {
         StCard(.tinted(.gimbal, strength: 0.09), padding: 14, spacing: 8) {
             HStack(spacing: 10) {
@@ -497,10 +500,10 @@ extension GimbalView {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ONVIF")
+                    Text("PTZ de rede")
                         .font(StFont.body(14, .bold))
                         .foregroundStyle(Color.stTextPrimary)
-                    Text(onvif.isRunning ? "Entrada PTZ · pan, tilt e velocidade" : "Servidor parado")
+                    Text(onvif.isRunning ? "ONVIF e VISCA · pan, tilt e velocidade" : "Servidores parados")
                         .font(StFont.body(11))
                         .foregroundStyle(Color.stTextPrimary.opacity(0.55))
                         .lineLimit(1)
@@ -508,7 +511,7 @@ extension GimbalView {
 
                 Spacer(minLength: 8)
 
-                Toggle("ONVIF", isOn: Binding(
+                Toggle("PTZ de rede", isOn: Binding(
                     get: { onvif.isRunning || onvif.isStarting },
                     set: { $0 ? onvif.start() : onvif.stop() }
                 ))
@@ -517,14 +520,28 @@ extension GimbalView {
                 .tint(StTool.gimbal.tone)
             }
 
-            Text(onvif.address.isEmpty ? "http://\(localIPv4() ?? "localhost"):8080/onvif/device_service" : onvif.address)
-                .font(StFont.code(10.5))
-                .foregroundStyle(onvif.isRunning ? StTool.gimbal.tone : Color.stTextPrimary.opacity(0.5))
-                .textSelection(.enabled)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            protocolLine(
+                "ONVIF",
+                onvif.address.isEmpty
+                    ? "http://\(localIPv4() ?? "localhost"):8080/onvif/device_service"
+                    : onvif.address,
+                running: onvif.onvifRunning
+            )
+            protocolLine(
+                "VISCA",
+                onvif.viscaAddress.isEmpty
+                    ? "\(localIPv4() ?? "localhost"):52381"
+                    : onvif.viscaAddress,
+                running: onvif.viscaRunning
+            )
 
             if let error = onvif.error {
+                Text(error)
+                    .font(StFont.body(11))
+                    .foregroundStyle(StTool.voice.tone)
+                    .lineLimit(2)
+            }
+            if let error = onvif.viscaError {
                 Text(error)
                     .font(StFont.body(11))
                     .foregroundStyle(StTool.voice.tone)
@@ -539,6 +556,26 @@ extension GimbalView {
                     Spacer(minLength: 0)
                 }
             }
+        }
+    }
+
+    private func protocolLine(_ name: String, _ value: String, running: Bool) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(running ? StTool.timer.tone : Color.stTextPrimary.opacity(0.25))
+                .frame(width: 6, height: 6)
+            Text(name)
+                .font(StFont.body(9, .bold))
+                .tracking(0.6)
+                .foregroundStyle(Color.stTextPrimary.opacity(0.5))
+                .frame(width: 42, alignment: .leading)
+            Text(value)
+                .font(StFont.code(10))
+                .foregroundStyle(running ? StTool.gimbal.tone : Color.stTextPrimary.opacity(0.5))
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 0)
         }
     }
 

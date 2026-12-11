@@ -27,12 +27,14 @@ scripts/run_iphone_device.sh <UDID> --console
 - MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
 - Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
 
-## ONVIF (dentro de Desautomação, só no Mac)
+## PTZ de rede (dentro de Desautomação, só no Mac)
 
-- O Mac é um **dispositivo ONVIF de entrada**: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery. Aceita `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop` com pan, tilt e velocidade, e repassa os três ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot ou comando de saída para a rede.
-- ONVIF **não é uma ferramenta/aba**: é uma entrada do gimbal, com card dentro de `GimbalView.swift` (servidor liga/desliga, endereço, último comando). O servidor sobe junto com o app no Mac.
-- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 8080.
+- O Mac é uma **entrada PTZ de rede** para o gimbal: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery; `VISCAServer.swift` expõe **VISCA over IP** em UDP `:52381` (Wirecast/Lumens, cabeçalho de 8 bytes).
+- As duas entradas aceitam só pan, tilt e velocidade (ONVIF: `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop`; VISCA: pan/tilt drive, presets e inquéritos de posição) e repassam ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot, zoom, foco ou comando de saída para a rede.
+- Não é ferramenta/aba: o card fica em `GimbalView.swift` (liga/desliga os dois servidores, endereços, último comando). Os servidores sobem junto com o app no Mac.
+- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; portas fixas 8080 (ONVIF) e 52381 (VISCA).
 - O BLE re-tenta achar o gimbal a cada 3 s (se ele for ligado depois do app); o botão **Procurar de novo** reinicia a conexão do zero.
+- Ao conectar, os servidores adotam a posição atual do gimbal como ponto de partida dos movimentos contínuos.
 
 ## Splash de build (desenvolvimento)
 
