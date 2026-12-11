@@ -108,9 +108,11 @@ final class ONVIFCameraModel {
                 let session = try await client.prepare(username: user, password: pass)
                 guard selectedID == id else { return }
                 ptzHost = session.ptzHost
-                isPTZReady = true
+                isPTZReady = session.ptzHost != nil
                 isConnecting = false
-                connection = "Conectado · perfil \(session.profileToken)"
+                connection = session.ptzHost == nil
+                    ? "Conectado · sem PTZ (só preview)"
+                    : "Conectado · perfil \(session.profileToken)"
                 startSnapshotLoop(client: client, id: id)
             } catch {
                 guard selectedID == id else { return }
