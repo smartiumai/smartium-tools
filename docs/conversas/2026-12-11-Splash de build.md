@@ -151,3 +151,55 @@ The user interrupted the previous turn on purpose. Any running unified exec proc
 ## 2026-12-11 10:08 — Luiz
 
 Faz melhor, cara. Não coloca botão, não. Qualquer lugar da tela que eu tocar já passa, entendeu?
+
+## 2026-12-11 10:10 — Spike
+
+Tirei o botão. No Watch, o splash fica parado até você tocar em **qualquer lugar da tela** — a área de toque é a tela inteira. iPhone e Mac continuam saindo sozinhos depois de 3,6 s.
+
+Builds macOS Debug e iPhone/Watch Release OK. Commit `1f0ed33` (e docs `34b78c1`) já no `origin/main`. Recompila o Watch no Xcode para pegar.
+
+## 2026-12-11 10:12 — Luiz
+
+Prontinho, resolvido, e sempre da nossa forma elegante de fazer as coisas, meu camarada.
+
+## 2026-12-11 10:13 — Spike
+
+Felomenal! Ficou do jeito certo: sem botão, toque em qualquer lugar e o splash sai. 🚀
+
+## 2026-12-11 10:13 — Luiz
+
+Só que é o seguinte, cara, acho que eu vou pausar esse lance do relógio. Eu pensei numa parada muito mais produtiva aqui, que as pessoas vão usar muito mais, que é o.ONVIF, bicho.
+
+## 2026-12-11 10:13 — Spike
+
+Boa — ONVIF rende muito mais. O caminho clássico: WS-Discovery pra achar as câmeras na rede, pegar os perfis de mídia, montar a URL RTSP e, depois, PTZ.
+
+Qual é o primeiro recorte: descoberta + live view dentro do Staging, ou já quer PTZ?
+
+## 2026-12-11 10:14 — Luiz
+
+Não, primeira coisa: esse painel de velocidade do jeito que tá, né, no aplicativo do Mac, tá? Vou começar o basicão, mano.
+
+## 2026-12-11 10:14 — Spike
+
+Beleza: o painel de Sensibilidade 0–100% do Desautomação vira o padrão do PTZ ONVIF — 0% devagar, 100% rápido.
+
+O basicão antes é achar a câmera e abrir o stream. Quer que eu já comece pela descoberta WS-Discovery?
+
+## 2026-12-11 10:14 — Luiz
+
+Isso, começa pelo WS-Discovery, depois o painel de velocidade
+
+## 2026-12-11 10:14 — Luiz
+
+<turn_aborted>
+The user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.
+</turn_aborted>
+
+## 2026-12-11 10:14 — Luiz
+
+Continue the current task autonomously until every plan step is complete. Do not end the turn after announcing what you will do next; execute the remaining work, verify it, then return a substantive final answer.
+
+## 2026-12-11 10:15 — Luiz
+
+Cara, foi mal, te dei um stop aqui sem querer, cara.
