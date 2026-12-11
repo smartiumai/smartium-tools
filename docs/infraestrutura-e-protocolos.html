@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infraestrutura & protocolos — SmartiumTools</title>
+<style>
+:root{
+  --bg:#07060a; --panel:#0f0d14; --line:rgba(255,255,255,.09);
+  --fg:#f6f3fa; --muted:#9b94a8; --dim:#6f687d;
+  --pink:#f06bff; --violet:#a78bfa; --teal:#2ee6c5; --amber:#ffb86b; --green:#7ee787;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 620px at 8% -12%, rgba(240,107,255,.16), transparent 62%),
+    radial-gradient(760px 520px at 96% 2%, rgba(46,230,197,.09), transparent 60%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto,auto,52px 52px,52px 52px}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:46px 28px 84px}
+a{color:var(--teal);text-decoration:none}
+.hero{display:flex;gap:22px;align-items:flex-start}
+.appicon{width:78px;height:78px;border-radius:21px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(145deg,#f06bff 0%,#a21caf 46%,#3b0a5c 100%);
+  box-shadow:0 20px 46px rgba(240,107,255,.24), inset 0 0 0 1px rgba(255,255,255,.2)}
+.appicon img{width:52px;height:52px;opacity:.96}
+.eyebrow{font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;color:var(--teal);text-transform:uppercase;margin:0 0 12px}
+h1{font-size:clamp(34px,5vw,58px);line-height:.98;letter-spacing:-.045em;margin:0;max-width:850px;font-weight:700}
+h1 em{font-style:normal;background:linear-gradient(92deg,#fff 0%,#ffc4ff 55%,#f06bff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:16px;max-width:760px;margin:18px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.meta span{font:500 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9c3d4;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:999px;padding:5px 9px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:30px}
+.stat{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));padding:16px 16px 15px}
+.stat b{display:block;font-size:27px;line-height:1;letter-spacing:-.03em;font-weight:650}
+.stat small{display:block;margin-top:7px;font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;color:var(--muted);text-transform:uppercase}
+.sec{margin-top:54px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.sec-num{font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--teal);letter-spacing:.12em}
+h2{font-size:22px;letter-spacing:-.025em;margin:0;font-weight:650}
+.sec-sub{margin-left:auto;color:var(--dim);font-size:12px}
+.table-wrap{overflow-x:auto}
+.table-wrap table{min-width:0}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.038),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:16px;padding:16px}
+.trails{display:flex;flex-direction:column;gap:10px}
+.trail{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:10px 12px;border:1px solid rgba(255,255,255,.06);border-radius:12px;background:rgba(0,0,0,.16)}
+.trail::-webkit-scrollbar{display:none}
+.trail>*{flex:0 0 auto}
+.trail-label{width:82px;flex:0 0 auto;font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em;color:var(--dim)}
+.node{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.035);font-size:12px;line-height:1.2}
+.node small{display:block;color:var(--dim);font-size:9px;margin-top:2px}
+.node-mono{font:700 9px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--pink);background:rgba(240,107,255,.1);border-radius:5px;padding:4px 5px}
+.node-logo{display:grid;place-items:center;width:18px;height:18px;color:#fff}
+.node-logo svg{width:16px;height:16px}
+.node-app{width:18px;height:18px;border-radius:5px;background:linear-gradient(145deg,#f06bff,#6b21a8);padding:2px}
+.link{display:flex;align-items:center;gap:5px;color:var(--teal);font:500 9px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.link:before,.link:after{content:"";width:16px;height:1px;background:rgba(46,230,197,.3)}
+.trail-note{color:var(--dim);font-size:12px;margin:4px 2px 0}
+.layers{padding:4px 16px}
+.layer{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.layer:last-child{border-bottom:0}
+.layer-name{font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;color:var(--dim);padding-top:5px}
+.layer-chips{display:flex;flex-wrap:wrap;gap:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:13px}
+.card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));border:1px solid var(--line);border-radius:15px;padding:15px;overflow:hidden;transition:transform .18s ease,border-color .18s ease}
+.card:before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tint) 65%,transparent),transparent)}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tint) 32%,var(--line))}
+.card-head{display:flex;gap:11px;align-items:center}
+.logo-tile{width:42px;height:42px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;color:var(--logo,var(--tint));background:color-mix(in srgb,var(--tint) 13%,rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--tint) 28%,transparent)}
+.logo-tile svg{width:23px;height:23px}
+.logo-tile .mono{font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}
+.appmini img{width:27px;height:27px}
+.card-title{min-width:0}
+.card h3{font-size:15px;line-height:1.2;margin:0;letter-spacing:-.01em;font-weight:650}
+.kind{font:600 8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+.badge{display:inline-block;margin-left:4px;padding:2px 5px;border-radius:999px;background:rgba(46,230,197,.09);color:var(--teal);border:1px solid rgba(46,230,197,.18);letter-spacing:.06em}
+.card p{color:#b9b2c5;font-size:12.5px;line-height:1.5;margin:11px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.chip{font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.065);color:#c9c3d4;white-space:nowrap}
+.src{margin-top:11px;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#6f687d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);padding:4px 10px 9px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-top:1px solid rgba(255,255,255,.055);vertical-align:top;color:#cfc9da}
+td.mono{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#e9e4f0;white-space:normal;word-break:break-word}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.dot.in{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.dot.out{background:var(--green)}
+.dot.local{background:var(--teal)}
+.dot.cloud{background:var(--violet)}
+.timeline{display:flex;overflow-x:auto;padding:12px 2px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background-image:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.04));background-size:100% 1px;background-position:0 17px;background-repeat:no-repeat}
+.tnode{min-width:124px;padding-right:12px}
+.tnode:before{content:"";display:block;width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(46,230,197,.1);margin-bottom:9px}
+.tnode.off:before{background:#5b5566;box-shadow:0 0 0 4px rgba(255,255,255,.04)}
+.year{display:block;font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);letter-spacing:.08em}
+.name{display:block;font-size:13px;margin-top:3px;font-weight:550}
+.status{display:block;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin-top:2px}
+.tnode.off .name,.tnode.off .status{color:#77707f}
+.notes ul{margin:0;padding:0 0 0 18px;color:#bdb6c9;font-size:13px}
+.notes li{margin:8px 0}
+.notes strong{color:var(--fg);font-weight:600}
+.adjacent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)}
+.adj-label{font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;color:var(--dim);text-transform:uppercase;margin-right:4px}
+.adj{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025);font-size:11px;color:#cfc9da}
+.adj small{display:block;font-size:8.5px;color:var(--dim);line-height:1.2}
+.adj-logo{display:grid;place-items:center;width:17px;height:17px;color:#fff}
+.adj-logo svg{width:16px;height:16px}
+.adj-mono{font:700 8px ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffb86b}
+.neigh{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+.nrow{display:flex;gap:10px;padding:10px;border:1px solid rgba(255,255,255,.06);border-radius:12px;background:rgba(0,0,0,.14)}
+.nlogo{width:34px;height:34px;border-radius:9px}
+.nlogo svg{width:19px;height:19px}
+.nlogo .mono{font-size:9px}
+.nmain{min-width:0}
+.nname{font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.25}
+.ndesc{font-size:11px;color:#b9b2c5;margin-top:3px;line-height:1.35}
+.nnote{font-size:10px;color:var(--dim);margin-top:2px;line-height:1.35}
+.ntag{font-size:8px;padding:2px 6px}
+.ntag.talvez{background:rgba(240,107,255,.08);border-color:rgba(240,107,255,.18);color:var(--pink)}
+.ntag.legado{background:rgba(255,184,107,.08);border-color:rgba(255,184,107,.2);color:var(--amber)}
+.ntag.certeza{background:rgba(46,230,197,.08);border-color:rgba(46,230,197,.2);color:var(--teal)}
+.noff{font-size:8px;padding:2px 6px;background:rgba(255,255,255,.03);color:#8b8397}
+.notused{display:flex;flex-wrap:wrap;gap:7px}
+.offchip{color:#8b8397;background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.05);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.2)}
+footer{margin-top:58px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap;color:var(--dim);font-size:11px}
+footer .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px}
+@media (max-width:720px){
+  main{padding:28px 18px 64px}
+  .hero{gap:14px}
+  .appicon{width:58px;height:58px;border-radius:16px}
+  .appicon img{width:38px;height:38px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .sec-sub{margin-left:0;width:100%}
+  .trail-label{width:100%}
+  .trail{flex-direction:column;align-items:stretch;overflow:visible}
+  .trail .node{width:100%}
+  .trail .link{padding-left:18px}
+  .trail .link:before,.trail .link:after{display:none}
+  .trail .link span{display:inline-block;transform:rotate(90deg)}
+  .layer{grid-template-columns:1fr;gap:6px}
+  .layer-name{padding-top:0}
+  table{font-size:11px}
+  th,td{padding:8px 6px}
+  td.mono{font-size:9.5px}
+  .neigh{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="appicon"><img src="data:image/png;base64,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" alt="Ícone do SmartiumTools"></div>
+    <div>
+      <p class="eyebrow">Dever de casa · infraestrutura &amp; AV</p>
+      <h1>Todo protocolo que o <em>SmartiumTools</em> fala.</h1>
+      <p class="lead">Do VISCA over IP no UDP 52381 ao GATT do gimbal, do iCloud ao SSH do GitHub. Só o que está no código — com o arquivo onde provar.</p>
+      <div class="meta">
+        <span>commit aa0a3c2</span><span>4 targets</span><span>Xcode 27.3</span><span>iOS · macOS · watchOS 27.2</span><span>11 dez 2026</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>33</b><small>tecnologias no repo</small></div>
+    <div class="stat"><b>13</b><small>protocolos &amp; enlaces</small></div>
+    <div class="stat"><b>1</b><small>porta aberta · UDP 52381</small></div>
+    <div class="stat"><b>4</b><small>targets no projeto</small></div>
+  </div>
+
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">01</span><h2>O caminho</h2><span class="sec-sub">quatro trilhas, nenhuma nuvem no controle</span></div>
+  <div class="panel trails">
+    <div class="trail">
+      <span class="trail-label">CONTROLE</span>
+      <div class="node"><span class="node-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5505 9.8881c.921 0 1.6574.2303 2.2209.7423.3848.3485.5999.8454.5939 1.3665a1.9081 1.9081 0 0 1-.5939 1.3726c-.5272.4848-1.3483.7423-2.221.7423-.8725 0-1.6785-.2575-2.2148-.7423-.3908-.3485-.609-.8484-.603-1.3726 0-.518.2182-1.015.603-1.3665.5-.4545 1.3847-.7423 2.2149-.7423zm.003 3.6692c.4606 0 .8878-.1606 1.1878-.4575.2999-.2999.4332-.6605.4332-1.1029 0-.4242-.1484-.821-.4333-1.1029-.2938-.2908-.7332-.4545-1.1877-.4545s-.8938.1637-1.1907.4545c-.2848.2818-.4333.6787-.4333 1.103-.006.409.1485.806.4333 1.1029.2969.2939.7332.4575 1.1907.4575zm-4.8418-1.9665c.1605.0424.315.094.4666.1636a1.352 1.352 0 0 1 .3787.2576c.197.206.309.4817.306.7665a.9643.9643 0 0 1-.3787.7788 2.0662 2.0662 0 0 1-.709.3485 3.7231 3.7231 0 0 1-1.1938.1697c-.352 0-.5467-.0406-.8138-.0962l-.077-.016c-.294-.0666-.5817-.1575-.8575-.2787a.0695.0695 0 0 0-.0424-.0121c-.0454 0-.0818.0394-.0818.0848v.203H.1212v-1.4786h.5242a.7559.7559 0 0 0 .1363.418c.2121.2607.4394.3607.6575.4395.3666.1212.7514.1848 1.1362.1969.5526 0 .8756-.134.9455-.163l.009-.0037.0062-.0023c.0616-.0226.3119-.1143.3119-.3916 0-.2743-.2338-.334-.387-.373l-.022-.0058c-.1708-.046-.562-.0872-.9897-.1323l-.1526-.016c-.4848-.0515-.9696-.1273-1.1968-.1758-.4977-.1097-.6942-.2917-.816-.4045l-.0082-.0076A1.0192 1.0192 0 0 1 0 11.1608c0-.497.3394-.797.7575-.9817.4454-.2.9756-.288 1.4392-.288.8211.0031 1.4877.2697 1.727.394.097.0515.1455-.0121.1455-.0606v-.1484h.5272v1.2876h-.4727a.9056.9056 0 0 0-.2939-.4909 1.289 1.289 0 0 0-.297-.1787c-.3968-.1667-.821-.2515-1.2513-.2455-.4423 0-.8665.085-1.0786.2153-.1333.0818-.2.1848-.2.306 0 .1727.1454.2424.2182.2636.1967.0597.6328.103.972.1369.0736.0073.1426.0142.2036.0206.3272.0334 1.012.1243 1.315.2zm18.1673-.9966v-.4787H24v.4696h-.4757c-.1727 0-.2424.0334-.3727.1788l-1.4271 1.63a.098.098 0 0 0-.0182.0698v.7423a1.106 1.106 0 0 0 .0121.103.1496.1496 0 0 0 .1.0909.9368.9368 0 0 0 .1303.009h.4848v.4698h-2.5724v-.4697h.4606a.9343.9343 0 0 0 .1302-.0091.1627.1627 0 0 0 .1031-.091.5626.5626 0 0 0 .009-.1v-.7422c0-.0242 0-.0242-.0333-.0636a606.7592 606.7592 0 0 0-1.4119-1.6028c-.0758-.0788-.2061-.2061-.406-.2061h-.4576v-.4696h2.5876v.4696h-.3121c-.0697 0-.1182.0697-.0576.1455 0 0 .8696 1.0392.8787 1.0513.0091.0122.0152.0122.0273.003.0121-.009.8938-1.0453.8999-1.0543a.0912.0912 0 0 0-.0182-.1273.1095.1095 0 0 0-.0606-.0182zm-6.284-.0031h.4848c.2212 0 .2606.0848.2636.2909l.0273 1.5664-2.5815-2.324H11.944v.4697h.412c.297 0 .3182.1636.3182.309v2.2138c.0004.1285.0009.295-.1818.295h-.506v.4667h2.1634v-.4697h-.5273c-.212 0-.2211-.097-.2242-.303v-1.8816l2.9724 2.6511h.7575l-.0394-2.9966c.003-.218.0182-.2908.2424-.2908h.4726v-.4697H15.595Z"/></svg></span><span>Controlador VISCA<small>Wirecast · Lumens · Sony</small></span></div>
+      <div class="link"><span>→</span>UDP 52381</div>
+      <div class="node"><img class="node-app" src="data:image/png;base64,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" alt=""><span>Mac · SmartiumTools<small>VISCAServer + PTZBridge</small></span></div>
+      <div class="link"><span>→</span>BLE GATT</div>
+      <div class="node"><span class="node-mono">SLF</span><span>Gimbal SLF-10<small>FFE0 · FFE1 · FFE2</small></span></div>
+    </div>
+    <div class="trail">
+      <span class="trail-label">PESSOAS</span>
+      <div class="node"><span class="node-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span>iPhone<small>estado + bateria</small></span></div>
+      <div class="link"><span>↔</span>WCSession</div>
+      <div class="node"><span class="node-mono">WATCH</span><span>Apple Watch<small>espelho somente leitura</small></span></div>
+    </div>
+    <div class="trail">
+      <span class="trail-label">SISTEMA</span>
+      <div class="node"><img class="node-app" src="data:image/png;base64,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" alt=""><span>App<small>snapshots</small></span></div>
+      <div class="link"><span>↔</span>App Group</div>
+      <div class="node"><span class="node-mono">WIDGET</span><span>Widgets<small>extensão + Watch</small></span></div>
+    </div>
+    <div class="trail">
+      <span class="trail-label">NUVEM</span>
+      <div class="node"><span class="node-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span>iPhone<small>estado + bateria</small></span></div>
+      <div class="link"><span>↔</span>KVS + Drive</div>
+      <div class="node"><span class="node-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.762 4.29a6.51 6.51 0 0 0-5.669 3.332 3.571 3.571 0 0 0-1.558-.36 3.571 3.571 0 0 0-3.516 3A4.918 4.918 0 0 0 0 14.796a4.918 4.918 0 0 0 4.92 4.914 4.93 4.93 0 0 0 .617-.045h14.42c2.305-.272 4.041-2.258 4.043-4.589v-.009a4.594 4.594 0 0 0-3.727-4.508 6.51 6.51 0 0 0-6.511-6.27z"/></svg></span><span>iCloud<small>KVS + Drive</small></span></div>
+      <div class="link"><span>↔</span>KVS + Drive</div>
+      <div class="node"><img class="node-app" src="data:image/png;base64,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" alt=""><span>Mac · SmartiumTools<small>mesmo settings.json</small></span></div>
+    </div>
+    <p class="trail-note">O VISCA entra pela rede local e o BLE é a única saída para o gimbal. iCloud e WatchConnectivity sincronizam estado — não estão no caminho do controle.</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Camadas</h2><span class="sec-sub">onde cada coisa mora</span></div>
+  <div class="panel layers">
+    <div class="layer"><span class="layer-name">APLICAÇÃO</span><div class="layer-chips"><span class="chip">VISCA</span><span class="chip">WCSession</span><span class="chip">iCloud KVS / Drive</span><span class="chip">App Group</span><span class="chip">smartium://</span></div></div>
+    <div class="layer"><span class="layer-name">TRANSPORTE</span><div class="layer-chips"><span class="chip">UDP</span><span class="chip">TCP · SSH / HTTPS</span><span class="chip">sem WebSocket / MQTT</span></div></div>
+    <div class="layer"><span class="layer-name">ENLACE</span><div class="layer-chips"><span class="chip">BLE GATT</span><span class="chip">Wi-Fi / Ethernet / celular</span><span class="chip">CoreDevice</span></div></div>
+    <div class="layer"><span class="layer-name">FÍSICO</span><div class="layer-chips"><span class="chip">rádio 2,4 GHz</span><span class="chip">câmera</span><span class="chip">IMU</span><span class="chip">USB / Wi-Fi</span></div></div>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Protocolos & enlaces</h2><span class="sec-sub">rede, rádio e sincronização</span></div>
+  <div class="grid">
+<article class="card" style="--tint:#f06bff">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#f06bff;--logo:#ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5505 9.8881c.921 0 1.6574.2303 2.2209.7423.3848.3485.5999.8454.5939 1.3665a1.9081 1.9081 0 0 1-.5939 1.3726c-.5272.4848-1.3483.7423-2.221.7423-.8725 0-1.6785-.2575-2.2148-.7423-.3908-.3485-.609-.8484-.603-1.3726 0-.518.2182-1.015.603-1.3665.5-.4545 1.3847-.7423 2.2149-.7423zm.003 3.6692c.4606 0 .8878-.1606 1.1878-.4575.2999-.2999.4332-.6605.4332-1.1029 0-.4242-.1484-.821-.4333-1.1029-.2938-.2908-.7332-.4545-1.1877-.4545s-.8938.1637-1.1907.4545c-.2848.2818-.4333.6787-.4333 1.103-.006.409.1485.806.4333 1.1029.2969.2939.7332.4575 1.1907.4575zm-4.8418-1.9665c.1605.0424.315.094.4666.1636a1.352 1.352 0 0 1 .3787.2576c.197.206.309.4817.306.7665a.9643.9643 0 0 1-.3787.7788 2.0662 2.0662 0 0 1-.709.3485 3.7231 3.7231 0 0 1-1.1938.1697c-.352 0-.5467-.0406-.8138-.0962l-.077-.016c-.294-.0666-.5817-.1575-.8575-.2787a.0695.0695 0 0 0-.0424-.0121c-.0454 0-.0818.0394-.0818.0848v.203H.1212v-1.4786h.5242a.7559.7559 0 0 0 .1363.418c.2121.2607.4394.3607.6575.4395.3666.1212.7514.1848 1.1362.1969.5526 0 .8756-.134.9455-.163l.009-.0037.0062-.0023c.0616-.0226.3119-.1143.3119-.3916 0-.2743-.2338-.334-.387-.373l-.022-.0058c-.1708-.046-.562-.0872-.9897-.1323l-.1526-.016c-.4848-.0515-.9696-.1273-1.1968-.1758-.4977-.1097-.6942-.2917-.816-.4045l-.0082-.0076A1.0192 1.0192 0 0 1 0 11.1608c0-.497.3394-.797.7575-.9817.4454-.2.9756-.288 1.4392-.288.8211.0031 1.4877.2697 1.727.394.097.0515.1455-.0121.1455-.0606v-.1484h.5272v1.2876h-.4727a.9056.9056 0 0 0-.2939-.4909 1.289 1.289 0 0 0-.297-.1787c-.3968-.1667-.821-.2515-1.2513-.2455-.4423 0-.8665.085-1.0786.2153-.1333.0818-.2.1848-.2.306 0 .1727.1454.2424.2182.2636.1967.0597.6328.103.972.1369.0736.0073.1426.0142.2036.0206.3272.0334 1.012.1243 1.315.2zm18.1673-.9966v-.4787H24v.4696h-.4757c-.1727 0-.2424.0334-.3727.1788l-1.4271 1.63a.098.098 0 0 0-.0182.0698v.7423a1.106 1.106 0 0 0 .0121.103.1496.1496 0 0 0 .1.0909.9368.9368 0 0 0 .1303.009h.4848v.4698h-2.5724v-.4697h.4606a.9343.9343 0 0 0 .1302-.0091.1627.1627 0 0 0 .1031-.091.5626.5626 0 0 0 .009-.1v-.7422c0-.0242 0-.0242-.0333-.0636a606.7592 606.7592 0 0 0-1.4119-1.6028c-.0758-.0788-.2061-.2061-.406-.2061h-.4576v-.4696h2.5876v.4696h-.3121c-.0697 0-.1182.0697-.0576.1455 0 0 .8696 1.0392.8787 1.0513.0091.0122.0152.0122.0273.003.0121-.009.8938-1.0453.8999-1.0543a.0912.0912 0 0 0-.0182-.1273.1095.1095 0 0 0-.0606-.0182zm-6.284-.0031h.4848c.2212 0 .2606.0848.2636.2909l.0273 1.5664-2.5815-2.324H11.944v.4697h.412c.297 0 .3182.1636.3182.309v2.2138c.0004.1285.0009.295-.1818.295h-.506v.4667h2.1634v-.4697h-.5273c-.212 0-.2211-.097-.2242-.303v-1.8816l2.9724 2.6511h.7575l-.0394-2.9966c.003-.218.0182-.2908.2424-.2908h.4726v-.4697H15.595Z"/></svg></span>
+    <div class="card-title"><h3>VISCA over IP</h3><div class="kind">Protocolo · aplicação </div></div>
+  </div>
+  <p>Controle PTZ da Sony sobre IP. Pan/tilt drive, Stop, presets e inquéritos de posição; zoom, foco e exposição são ignorados.</p>
+  <div class="chips"><span class="chip">UDP 52381</span><span class="chip">header 8 B</span><span class="chip">presets</span></div>
+  <div class="src">SmartiumTools/VISCA/VISCAServer.swift</div>
+</article>
+<article class="card" style="--tint:#f06bff">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#f06bff;--logo:#5aa7ff"><span class="mono">UDP</span></span>
+    <div class="card-title"><h3>UDP / IPv4</h3><div class="kind">Transporte </div></div>
+  </div>
+  <p>Socket BSD (Darwin) com SOCK_DGRAM em 0.0.0.0:52381. Sem conexão e sem retransmissão: o controle é datagrama puro.</p>
+  <div class="chips"><span class="chip">SOCK_DGRAM</span><span class="chip">recvfrom/sendto</span><span class="chip">sem handshake</span></div>
+  <div class="src">SmartiumTools/VISCA/VISCAServer.swift</div>
+</article>
+<article class="card" style="--tint:#5aa7ff">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#5aa7ff;--logo:#4A9EFF"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C6.76 0 3.1484 2.4895 3.1484 12S6.76 24 12 24c5.24 0 8.8516-2.4895 8.8516-12S17.24 0 12 0zm-.7773 1.6816l6.2148 6.2149L13.334 12l4.1035 4.1035-6.2148 6.2149V14.125l-3.418 3.42-1.2422-1.2442L10.8515 12l-4.289-4.3008 1.2422-1.2441 3.418 3.4199V1.6816zm1.748 4.2442v3.9687l1.9844-1.9843-1.9844-1.9844zm0 8.1816v3.9668l1.9844-1.9844-1.9844-1.9824Z"/></svg></span>
+    <div class="card-title"><h3>BLE GATT</h3><div class="kind">Rádio · enlace </div></div>
+  </div>
+  <p>CoreBluetooth procurando o serviço FFE0; escreve comandos no FFE1 e lê o status no FFE2. Reconecta sozinho a cada 3 s.</p>
+  <div class="chips"><span class="chip">FFE0</span><span class="chip">write FFE1</span><span class="chip">notify FFE2</span></div>
+  <div class="src">SmartiumTools/Gimbal/GimbalView.swift</div>
+</article>
+<article class="card" style="--tint:#5aa7ff">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#5aa7ff;--logo:#ff9f5a"><span class="mono">SLF</span></span>
+    <div class="card-title"><h3>Frame SLF-10</h3><div class="kind">Binário proprietário </div></div>
+  </div>
+  <p>Frame 48 0D 02 + speed/pitch/roll/yaw int16 little-endian + modo + XOR. Yaw em 0–360; pitch e roll em décimos de grau.</p>
+  <div class="chips"><span class="chip">48 0D 02</span><span class="chip">int16 LE</span><span class="chip">XOR</span></div>
+  <div class="src">SmartiumTools/Gimbal/GimbalView.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span>
+    <div class="card-title"><h3>WatchConnectivity</h3><div class="kind">Enlace Apple </div></div>
+  </div>
+  <p>WCSession entre iPhone e Watch: applicationContext para o último estado, sendMessage quando alcançável, amostras do Monitor a cada 30 s.</p>
+  <div class="chips"><span class="chip">WCSession</span><span class="chip">context</span><span class="chip">message</span></div>
+  <div class="src">SmartiumTools/SmartiumCapabilities/StWatchSync.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#4DA3FF"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.762 4.29a6.51 6.51 0 0 0-5.669 3.332 3.571 3.571 0 0 0-1.558-.36 3.571 3.571 0 0 0-3.516 3A4.918 4.918 0 0 0 0 14.796a4.918 4.918 0 0 0 4.92 4.914 4.93 4.93 0 0 0 .617-.045h14.42c2.305-.272 4.041-2.258 4.043-4.589v-.009a4.594 4.594 0 0 0-3.727-4.508 6.51 6.51 0 0 0-6.511-6.27z"/></svg></span>
+    <div class="card-title"><h3>iCloud KVS</h3><div class="kind">Sincronização </div></div>
+  </div>
+  <p>NSUbiquitousKeyValueStore para battery.&lt;id&gt; e timer.state. Escrita limitada a uma por minuto por dispositivo e com tratamento de quota.</p>
+  <div class="chips"><span class="chip">KVS</span><span class="chip">quota</span><span class="chip">multi-device</span></div>
+  <div class="src">SmartiumTools/SmartiumCapabilities/StDeviceSync.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#4DA3FF"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.762 4.29a6.51 6.51 0 0 0-5.669 3.332 3.571 3.571 0 0 0-1.558-.36 3.571 3.571 0 0 0-3.516 3A4.918 4.918 0 0 0 0 14.796a4.918 4.918 0 0 0 4.92 4.914 4.93 4.93 0 0 0 .617-.045h14.42c2.305-.272 4.041-2.258 4.043-4.589v-.009a4.594 4.594 0 0 0-3.727-4.508 6.51 6.51 0 0 0-6.511-6.27z"/></svg></span>
+    <div class="card-title"><h3>iCloud Drive</h3><div class="kind">Documentos </div></div>
+  </div>
+  <p>Container iCloud.dev.smartium.tools com Documents/settings.json; leitura e escrita coordenadas por NSFileCoordinator e merge de chaves.</p>
+  <div class="chips"><span class="chip">CloudDocuments</span><span class="chip">settings.json</span><span class="chip">coordenação</span></div>
+  <div class="src">SmartiumTools/ICloudSettings.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#c4b5fd"><span class="mono">AG</span></span>
+    <div class="card-title"><h3>App Group</h3><div class="kind">Contêiner compartilhado </div></div>
+  </div>
+  <p>group.dev.smartium.tools: snapshots e ajustes compartilhados entre app, extensão de widgets e as complicações do Watch. O estado do Watch chega por WCSession.</p>
+  <div class="chips"><span class="chip">group.*</span><span class="chip">UserDefaults</span><span class="chip">widgets</span></div>
+  <div class="src">Shared/StLiveSurfaces.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#f0abfc"><span class="mono">://</span></span>
+    <div class="card-title"><h3>Deep link</h3><div class="kind">URL scheme </div></div>
+  </div>
+  <p>smartium://tool/&lt;id&gt; registrado no app e no Watch; abre a aba certa a partir de widget, controle ou link externo.</p>
+  <div class="chips"><span class="chip">smartium://</span><span class="chip">onOpenURL</span><span class="chip">OpenToolIntent</span></div>
+  <div class="src">Shared/StSharedSnapshots.swift</div>
+</article>
+<article class="card" style="--tint:#a78bfa">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#a78bfa;--logo:#fda4af"><span class="mono">XPC</span></span>
+    <div class="card-title"><h3>XPC</h3><div class="kind">Curiosidade · IPC </div></div>
+  </div>
+  <p>Para mandar o app para segundo plano depois de abrir a Live Activity, usa NSXPCConnection.suspend via perform — API privada, risco de review.</p>
+  <div class="chips"><span class="chip">NSXPCConnection</span><span class="chip">API privada</span><span class="chip">hack</span></div>
+  <div class="src">SmartiumTools/ContentView.swift</div>
+</article>
+<article class="card" style="--tint:#f06bff">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#f06bff;--logo:#67e8f9"><span class="mono">LAN</span></span>
+    <div class="card-title"><h3>Local Network</h3><div class="kind">Permissão · TCC </div></div>
+  </div>
+  <p>NSLocalNetworkUsageDescription e entitlement network.server: o Mac aceita UDP de entrada na LAN.</p>
+  <div class="chips"><span class="chip">TCC</span><span class="chip">inbound</span><span class="chip">LAN</span></div>
+  <div class="src">ICloudInfo.plist</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span>
+    <div class="card-title"><h3>SSH</h3><div class="kind">Acesso ao repo </div></div>
+  </div>
+  <p>O remote é git@github.com:smartiumai/smartium-tools.git: fetch e push por SSH, porta 22.</p>
+  <div class="chips"><span class="chip">git@</span><span class="chip">TCP 22</span><span class="chip">GitHub</span></div>
+  <div class="src">.git/config</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#F05138"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.508 0c-.287 0-.573 0-.86.002-.241.002-.483.003-.724.01-.132.003-.263.009-.395.015A9.154 9.154 0 0 0 4.348.15 5.492 5.492 0 0 0 2.85.645 5.04 5.04 0 0 0 .645 2.848c-.245.48-.4.972-.495 1.5-.093.52-.122 1.05-.136 1.576a35.2 35.2 0 0 0-.012.724C0 6.935 0 7.221 0 7.508v8.984c0 .287 0 .575.002.862.002.24.005.481.012.722.014.526.043 1.057.136 1.576.095.528.25 1.02.495 1.5a5.03 5.03 0 0 0 2.205 2.203c.48.244.97.4 1.498.495.52.093 1.05.124 1.576.138.241.007.483.009.724.01.287.002.573.002.86.002h8.984c.287 0 .573 0 .86-.002.241-.001.483-.003.724-.01a10.523 10.523 0 0 0 1.578-.138 5.322 5.322 0 0 0 1.498-.495 5.035 5.035 0 0 0 2.203-2.203c.245-.48.4-.972.495-1.5.093-.52.124-1.05.138-1.576.007-.241.009-.481.01-.722.002-.287.002-.575.002-.862V7.508c0-.287 0-.573-.002-.86a33.662 33.662 0 0 0-.01-.724 10.5 10.5 0 0 0-.138-1.576 5.328 5.328 0 0 0-.495-1.5A5.039 5.039 0 0 0 21.152.645 5.32 5.32 0 0 0 19.654.15a10.493 10.493 0 0 0-1.578-.138 34.98 34.98 0 0 0-.722-.01C17.067 0 16.779 0 16.492 0H7.508zm6.035 3.41c4.114 2.47 6.545 7.162 5.549 11.131-.024.093-.05.181-.076.272l.002.001c2.062 2.538 1.5 5.258 1.236 4.745-1.072-2.086-3.066-1.568-4.088-1.043a6.803 6.803 0 0 1-.281.158l-.02.012-.002.002c-2.115 1.123-4.957 1.205-7.812-.022a12.568 12.568 0 0 1-5.64-4.838c.649.48 1.35.902 2.097 1.252 3.019 1.414 6.051 1.311 8.197-.002C9.651 12.73 7.101 9.67 5.146 7.191a10.628 10.628 0 0 1-1.005-1.384c2.34 2.142 6.038 4.83 7.365 5.576C8.69 8.408 6.208 4.743 6.324 4.86c4.436 4.47 8.528 6.996 8.528 6.996.154.085.27.154.36.213.085-.215.16-.437.224-.668.708-2.588-.09-5.548-1.893-7.992z"/></svg></span>
+    <div class="card-title"><h3>HTTPS</h3><div class="kind">Dependências </div></div>
+  </div>
+  <p>SwiftPM baixa Libraries.dev de github.com por HTTPS (TCP 443), pinado por revision no Package.resolved.</p>
+  <div class="chips"><span class="chip">SwiftPM</span><span class="chip">TCP 443</span><span class="chip">pin</span></div>
+  <div class="src">SmartiumTools.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved</div>
+</article>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">04</span><h2>AV, rádio & sensores</h2><span class="sec-sub">o que toca o mundo físico</span></div>
+  <div class="grid">
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#2ee6c5"><span class="mono">PTZ</span></span>
+    <div class="card-title"><h3>PTZ</h3><div class="kind">Semântica audiovisual </div></div>
+  </div>
+  <p>Pan de −180° a +180°, tilt de −90° a +90°; a velocidade VISCA 1–24 vira 0–100 e integra a 15°/s. Zoom não existe.</p>
+  <div class="chips"><span class="chip">pan</span><span class="chip">tilt</span><span class="chip">15°/s</span></div>
+  <div class="src">SmartiumTools/VISCA/PTZBridge.swift</div>
+</article>
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#2ee6c5"><span class="mono">AV</span></span>
+    <div class="card-title"><h3>AVFoundation</h3><div class="kind">Captura local </div></div>
+  </div>
+  <p>AVCaptureSession + AVCaptureVideoPreviewLayer para o preview da câmera traseira no Staging. A sessão roda em fila serial, fora da main.</p>
+  <div class="chips"><span class="chip">AVCapture</span><span class="chip">câmera traseira</span><span class="chip">TCC</span></div>
+  <div class="src">SmartiumTools/StagingCameraView.swift</div>
+</article>
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#5eead4"><span class="mono">CM</span></span>
+    <div class="card-title"><h3>CoreMotion</h3><div class="kind">IMU · watchOS </div></div>
+  </div>
+  <p>CMMotionManager a 50 Hz: atitude em quaternion (acelerômetro + giroscópio) e taxa de rotação; sem bússola.</p>
+  <div class="chips"><span class="chip">50 Hz</span><span class="chip">quaternion</span><span class="chip">watchOS</span></div>
+  <div class="src">SmartiumWatch/StWatchMotion.swift</div>
+</article>
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#fbbf24"><span class="mono">IOK</span></span>
+    <div class="card-title"><h3>IOKit.ps + Mach</h3><div class="kind">Telemetria </div></div>
+  </div>
+  <p>Bateria via IOKit power sources; CPU e RAM via host_processor_info/host_statistics64. Disco, térmica e rede completam o Monitor.</p>
+  <div class="chips"><span class="chip">host_statistics</span><span class="chip">IOKit</span><span class="chip">bateria</span></div>
+  <div class="src">SmartiumTools/Monitor/StMetricsProvider.swift</div>
+</article>
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#fcd34d"><span class="mono">if</span></span>
+    <div class="card-title"><h3>getifaddrs</h3><div class="kind">Contadores de rede </div></div>
+  </div>
+  <p>Lê if_data de en*/pdp_ip*, ignora loopback, VPN e AWDL; calcula delta com wrap de contador de 32 bits.</p>
+  <div class="chips"><span class="chip">AF_LINK</span><span class="chip">en0</span><span class="chip">pdp_ip</span></div>
+  <div class="src">SmartiumTools/Monitor/StMetricsProvider.swift</div>
+</article>
+<article class="card" style="--tint:#2ee6c5">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#2ee6c5;--logo:#5eead4"><span class="mono">SLF</span></span>
+    <div class="card-title"><h3>Gimbal SLF-10</h3><div class="kind">Atuador · hardware </div></div>
+  </div>
+  <p>O dispositivo BLE que fecha o loop: posição viva, modo leitura e comando manual. É o único hardware de movimento do app.</p>
+  <div class="chips"><span class="chip">BLE</span><span class="chip">pan/tilt</span><span class="chip">read-only</span></div>
+  <div class="src">SmartiumTools/Gimbal/GimbalView.swift</div>
+</article>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Dados & operação</h2><span class="sec-sub">formatos, build e deploy</span></div>
+  <div class="grid">
+<article class="card" style="--tint:#ffb86b">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#ffb86b;--logo:#F7DF1E"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.043 23.968c.479-.004.953-.029 1.426-.094a11.805 11.805 0 003.146-.863 12.404 12.404 0 003.793-2.542 11.977 11.977 0 002.44-3.427 11.794 11.794 0 001.02-3.476c.149-1.16.135-2.346-.045-3.499a11.96 11.96 0 00-.793-2.788 11.197 11.197 0 00-.854-1.617c-1.168-1.837-2.861-3.314-4.81-4.3a12.835 12.835 0 00-2.172-.87h-.005c.119.063.24.132.345.201.12.074.239.146.351.225a8.93 8.93 0 011.559 1.33c1.063 1.145 1.797 2.548 2.218 4.041.284.982.434 1.998.495 3.017.044.743.044 1.491-.047 2.229-.149 1.27-.554 2.51-1.228 3.596a7.475 7.475 0 01-1.903 2.084c-1.244.928-2.877 1.482-4.436 1.114a3.916 3.916 0 01-.748-.258 4.692 4.692 0 01-.779-.45 6.08 6.08 0 01-1.244-1.105 6.507 6.507 0 01-1.049-1.747 7.366 7.366 0 01-.494-2.54c-.03-1.273.225-2.553.854-3.67a6.43 6.43 0 011.663-1.918c.225-.178.464-.333.704-.479l.016-.007a5.121 5.121 0 00-1.441-.12 4.963 4.963 0 00-1.228.24c-.359.12-.704.27-1.019.45a6.146 6.146 0 00-.733.494c-.211.18-.42.36-.615.555-1.123 1.153-1.768 2.682-2.022 4.256-.15.973-.15 1.96-.091 2.95.105 1.395.391 2.787.945 4.062a8.518 8.518 0 001.348 2.173 8.14 8.14 0 003.132 2.23 7.934 7.934 0 002.113.54c.074.015.149.015.209.015zm-2.934-.398a4.102 4.102 0 01-.45-.228 8.5 8.5 0 01-2.038-1.534c-1.094-1.137-1.827-2.566-2.247-4.08a15.184 15.184 0 01-.495-3.172 12.14 12.14 0 01.046-2.082c.135-1.257.495-2.501 1.124-3.58a6.889 6.889 0 011.783-2.053 6.23 6.23 0 011.633-.9 5.363 5.363 0 013.522-.045c.029 0 .029 0 .045.03.015.015.045.015.06.03.045.016.104.045.165.074.239.12.479.271.704.42a6.294 6.294 0 012.097 2.502c.42.914.615 1.934.631 2.938.014 1.079-.18 2.157-.645 3.146a6.42 6.42 0 01-2.638 2.832c.09.03.18.045.271.075.225.044.449.074.688.074 1.468.045 2.892-.66 3.94-1.647.195-.18.375-.375.54-.585.225-.27.435-.54.614-.823.239-.375.435-.75.614-1.154a8.112 8.112 0 00.509-1.664c.196-1.004.211-2.022.149-3.026-.135-2.022-.673-4.045-1.842-5.724a9.054 9.054 0 00-.555-.719 9.868 9.868 0 00-1.063-1.034 8.477 8.477 0 00-1.363-.915 9.927 9.927 0 00-1.692-.598l-.3-.06c-.209-.03-.42-.044-.634-.06a8.453 8.453 0 00-1.015.016c-.704.045-1.412.16-2.112.337C5.799 1.227 2.863 3.566 1.3 6.67A11.834 11.834 0 00.238 9.801a11.81 11.81 0 00-.104 3.775c.12 1.02.374 2.023.778 2.977.227.57.511 1.124.825 1.648 1.094 1.783 2.683 3.236 4.51 4.24.688.39 1.408.69 2.157.944.226.074.45.15.689.21z"/></svg></span>
+    <div class="card-title"><h3>JSON / Codable</h3><div class="kind">Formato · dados </div></div>
+  </div>
+  <p>settings.json, snapshots, envelopes de timer e cache do Watch. Decode tolerante a campos ausentes para não quebrar versões antigas.</p>
+  <div class="chips"><span class="chip">Codable</span><span class="chip">JSON</span><span class="chip">merge</span></div>
+  <div class="src">SmartiumTools/StSettingsStore.swift</div>
+</article>
+<article class="card" style="--tint:#ffb86b">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#ffb86b;--logo:#fbbf24"><span class="mono">plist</span></span>
+    <div class="card-title"><h3>Property List</h3><div class="kind">Formato · config </div></div>
+  </div>
+  <p>Info.plist, entitlements, URL scheme, containers iCloud e permissões: a configuração que o sistema lê antes do código.</p>
+  <div class="chips"><span class="chip">Info.plist</span><span class="chip">entitlements</span><span class="chip">TCC</span></div>
+  <div class="src">ICloudInfo.plist</div>
+</article>
+<article class="card" style="--tint:#ffb86b">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#ffb86b;--logo:#fcd34d"><span class="mono">JSONL</span></span>
+    <div class="card-title"><h3>JSONL</h3><div class="kind">Formato · log </div></div>
+  </div>
+  <p>Rollouts do Spike lidos pelo export: uma mensagem JSON por linha, sem resumo e sem perder a ordem.</p>
+  <div class="chips"><span class="chip">.jsonl</span><span class="chip">export</span><span class="chip">literal</span></div>
+  <div class="src">scripts/export-conversas.py</div>
+</article>
+<article class="card" style="--tint:#ffb86b">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#ffb86b;--logo:#ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.27 19.385H1.73A1.73 1.73 0 010 17.655V6.345a1.73 1.73 0 011.73-1.73h20.54A1.73 1.73 0 0124 6.345v11.308a1.73 1.73 0 01-1.73 1.731zM5.769 15.923v-4.5l2.308 2.885 2.307-2.885v4.5h2.308V8.078h-2.308l-2.307 2.885-2.308-2.885H3.46v7.847zM21.232 12h-2.309V8.077h-2.307V12h-2.308l3.461 4.039z"/></svg></span>
+    <div class="card-title"><h3>Markdown</h3><div class="kind">Formato · doc </div></div>
+  </div>
+  <p>docs/conversas guarda a transcrição literal das conversas; o repo é o backup.</p>
+  <div class="chips"><span class="chip">docs</span><span class="chip">backup</span><span class="chip">literal</span></div>
+  <div class="src">docs/conversas/</div>
+</article>
+<article class="card" style="--tint:#ffb86b">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#ffb86b;--logo:#fdba74"><span class="mono">FC</span></span>
+    <div class="card-title"><h3>NSFileCoordinator</h3><div class="kind">Coordenação de arquivo </div></div>
+  </div>
+  <p>Coordena leitura e escrita do settings.json no iCloud Drive para dois dispositivos não corromperem o mesmo documento.</p>
+  <div class="chips"><span class="chip">file coordination</span><span class="chip">iCloud</span><span class="chip">merge</span></div>
+  <div class="src">SmartiumTools/ICloudSettings.swift</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#86efac"><span class="mono">TCC</span></span>
+    <div class="card-title"><h3>App Sandbox &amp; TCC</h3><div class="kind">Segurança · permissões </div></div>
+  </div>
+  <p>Sandbox com network.client/server e bluetooth; permissões declaradas para câmera, microfone, Bluetooth, rede local e alarmes.</p>
+  <div class="chips"><span class="chip">sandbox</span><span class="chip">5 permissões</span><span class="chip">entitlements</span></div>
+  <div class="src">SmartiumTools/SmartiumTools.entitlements</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#4ade80"><span class="mono">CS</span></span>
+    <div class="card-title"><h3>Code signing</h3><div class="kind">Distribuição </div></div>
+  </div>
+  <p>Team PBJKH22479; bundles dev.smartium.SmartiumTools, .SmartiumWidgets, .watchkitapp e .watchkitapp.widgets.</p>
+  <div class="chips"><span class="chip">team</span><span class="chip">bundle id</span><span class="chip">provisioning</span></div>
+  <div class="src">SmartiumTools.xcodeproj/project.xcproj</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#147EFB"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.06 5.3327c.4517-.1936.7744-.2581 1.097-.1936.5163.1291.7744.5163.968.7098.1936.3872.9034.7744 1.2261.8389.2581.0645.7098-.6453 1.0325-1.2906.3227-.5808.5163-1.3552.4517-1.5488-.0645-.1936-.968-.5808-1.1616-.5808-.1291 0-.3872.1291-.8389.0645-.4517-.0645-.9034-.5808-1.1616-.968-.4517-.6453-1.097-1.0325-1.6778-1.3552-.6453-.3227-1.3552-.5163-2.065-.6453-1.0325-.2581-2.065-.4517-3.0975-.3227-.5808.0645-1.2906.1291-1.8069.3227-.0645 0-.1936.1936-.0645.1936s.5808.0645.5808.0645-.5807.1292-.5807.2583c0 .1291.0645.1291.1291.1291.0645 0 1.4842-.0645 2.065 0 .6453.1291 1.3552.4517 1.8069 1.2261.7744 1.4197.4517 2.7749.2581 3.2266-.968 2.1295-8.6472 15.2294-9.0344 16.1328-.3873.9034-.5163 1.4842.5807 2.065s1.6778.3227 2.0005-.0645c.3872-.5163 7.0339-17.1654 9.2925-18.2624zm-3.6138 8.7117h1.5488c1.0325 0 1.2261.5163 1.2261.7098.0645.5163-.1936 1.1616-1.2261 1.1616h-.968l.7744 1.2906c.4517.7744.2581 1.1616 0 1.4197-.3872.3872-1.2261.3872-1.6778-.4517l-.9034-1.5488c-.6453 1.4197-1.2906 2.9684-2.065 4.7753h4.0009c1.9359 0 3.5492-1.6133 3.5492-3.5492V6.5588c-.0645-.1291-.1936-.0645-.2581 0-.3872.4517-1.4842 2.0004-4.001 7.4856zm-9.8087 8.0019h-.3227c-2.3231 0-4.1945-1.8714-4.1945-4.1945V7.0105c0-2.3231 1.8714-4.1945 4.1945-4.1945h9.3571c-.1936-.1936-.968-.5163-1.7423-.4517-.3227 0-.968.1291-1.3552-.1291-.3872-.3227-.3227-.5163-.9034-.5163H4.9277c-2.6458 0-4.7753 2.1295-4.7753 4.7753v11.7447c0 2.6458 2.1295 4.7753 4.4527 4.7108.6452 0 .8388-.5162 1.0324-.9034zM20.4152 6.9459v10.9058c0 2.3231-1.8714 4.1945-4.1945 4.1945H11.897s-.3872 1.0325.8389 1.0325h3.8719c2.6458 0 4.7753-2.1295 4.7753-4.7753V8.8173c.0646-.9034-.7098-1.4842-.9679-1.8714zm-18.5851.0646v10.8413c0 1.9359 1.6133 3.5492 3.5492 3.5492h.5808c0-.0645.7744-1.4197 2.4522-4.2591.1936-.3872.4517-.7744.7098-1.2261H4.4114c-.5808 0-.9034-.3872-.968-.7098-.1291-.5163.1936-1.1616.9034-1.1616h2.3877l3.033-5.2916s-.7098-1.2906-.9034-1.6133c-.2582-.4517-.1291-.9034.129-1.1615.3872-.3872 1.0325-.5808 1.6778.4517l.2581.3872.2581-.3872c.5808-.8389.968-.7744 1.2906-.7098.5163.1291.8389.7098.3872 1.6133L8.864 14.0444h1.3552c.4517-.7744.9034-1.5488 1.3552-2.3877-.0645-.3227-.1291-.7098-.0645-1.0325.0645-.5163.3227-.968.6453-1.3552l.3872.6453c1.2261-2.1295 2.1295-3.9364 2.3877-4.6463.1291-.3872.3227-1.1616.1291-1.8069H5.3794c-2.0005.0001-3.5493 1.6134-3.5493 3.5494zM4.605 17.7872c0-.0645.7744-1.4197.7744-1.4197 1.2261-.3227 1.8069.4517 1.8714.5163 0 0-.8389 1.4842-1.097 1.7423s-.5808.3227-.9034.2581c-.5164-.129-.839-.6453-.6454-1.097z"/></svg></span>
+    <div class="card-title"><h3>Xcode / xcodebuild</h3><div class="kind">Build </div></div>
+  </div>
+  <p>Xcode 27.3 (27C47), projeto .xcproj em JSON-like e deployment 27.2. Build de iPhone/Watch em Release; Mac em Debug.</p>
+  <div class="chips"><span class="chip">Xcode 27.3</span><span class="chip">.xcproj</span><span class="chip">Release</span></div>
+  <div class="src">AGENTS.md</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#f97316"><span class="mono">SPM</span></span>
+    <div class="card-title"><h3>SwiftPM</h3><div class="kind">Dependências </div></div>
+  </div>
+  <p>Uma dependência externa: Libraries.dev, com revisão pinada no Package.resolved.</p>
+  <div class="chips"><span class="chip">SPM</span><span class="chip">Libraries.dev</span><span class="chip">pin</span></div>
+  <div class="src">SmartiumTools.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#22d3ee"><span class="mono">CD</span></span>
+    <div class="card-title"><h3>CoreDevice / devicectl</h3><div class="kind">Deploy </div></div>
+  </div>
+  <p>Instala e abre o app no iPhone físico sem a UI do Xcode; o script ainda oferece console.</p>
+  <div class="chips"><span class="chip">devicectl</span><span class="chip">iPhone</span><span class="chip">console</span></div>
+  <div class="src">scripts/run_iphone_device.sh</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#4EAA25"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.038,4.9l-7.577-4.498C13.009,0.134,12.505,0,12,0c-0.505,0-1.009,0.134-1.462,0.403L2.961,4.9 C2.057,5.437,1.5,6.429,1.5,7.503v8.995c0,1.073,0.557,2.066,1.462,2.603l7.577,4.497C10.991,23.866,11.495,24,12,24 c0.505,0,1.009-0.134,1.461-0.402l7.577-4.497c0.904-0.537,1.462-1.529,1.462-2.603V7.503C22.5,6.429,21.943,5.437,21.038,4.9z M15.17,18.946l0.013,0.646c0.001,0.078-0.05,0.167-0.111,0.198l-0.383,0.22c-0.061,0.031-0.111-0.007-0.112-0.085L14.57,19.29 c-0.328,0.136-0.66,0.169-0.872,0.084c-0.04-0.016-0.057-0.075-0.041-0.142l0.139-0.584c0.011-0.046,0.036-0.092,0.069-0.121 c0.012-0.011,0.024-0.02,0.036-0.026c0.022-0.011,0.043-0.014,0.062-0.006c0.229,0.077,0.521,0.041,0.802-0.101 c0.357-0.181,0.596-0.545,0.592-0.907c-0.003-0.328-0.181-0.465-0.613-0.468c-0.55,0.001-1.064-0.107-1.072-0.917 c-0.007-0.667,0.34-1.361,0.889-1.8l-0.007-0.652c-0.001-0.08,0.048-0.168,0.111-0.2l0.37-0.236 c0.061-0.031,0.111,0.007,0.112,0.087l0.006,0.653c0.273-0.109,0.511-0.138,0.726-0.088c0.047,0.012,0.067,0.076,0.048,0.151 l-0.144,0.578c-0.011,0.044-0.036,0.088-0.065,0.116c-0.012,0.012-0.025,0.021-0.038,0.028c-0.019,0.01-0.038,0.013-0.057,0.009 c-0.098-0.022-0.332-0.073-0.699,0.113c-0.385,0.195-0.52,0.53-0.517,0.778c0.003,0.297,0.155,0.387,0.681,0.396 c0.7,0.012,1.003,0.318,1.01,1.023C16.105,17.747,15.736,18.491,15.17,18.946z M19.143,17.859c0,0.06-0.008,0.116-0.058,0.145 l-1.916,1.164c-0.05,0.029-0.09,0.004-0.09-0.056v-0.494c0-0.06,0.037-0.093,0.087-0.122l1.887-1.129 c0.05-0.029,0.09-0.004,0.09,0.056V17.859z M20.459,6.797l-7.168,4.427c-0.894,0.523-1.553,1.109-1.553,2.187v8.833 c0,0.645,0.26,1.063,0.66,1.184c-0.131,0.023-0.264,0.039-0.398,0.039c-0.42,0-0.833-0.114-1.197-0.33L3.226,18.64 c-0.741-0.44-1.201-1.261-1.201-2.142V7.503c0-0.881,0.46-1.702,1.201-2.142l7.577-4.498c0.363-0.216,0.777-0.33,1.197-0.33 c0.419,0,0.833,0.114,1.197,0.33l7.577,4.498c0.624,0.371,1.046,1.013,1.164,1.732C21.686,6.557,21.12,6.411,20.459,6.797z"/></svg></span>
+    <div class="card-title"><h3>Bash / Zsh</h3><div class="kind">Shell </div></div>
+  </div>
+  <p>Scripts de build, run e export; zsh no uso diário do terminal.</p>
+  <div class="chips"><span class="chip">bash</span><span class="chip">zsh</span><span class="chip">scripts</span></div>
+  <div class="src">scripts/</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#FFD43B"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/></svg></span>
+    <div class="card-title"><h3>Python 3</h3><div class="kind">Automação </div></div>
+  </div>
+  <p>export-conversas.py lê JSONL, normaliza e escreve Markdown literal em docs/conversas.</p>
+  <div class="chips"><span class="chip">python3</span><span class="chip">JSONL</span><span class="chip">docs</span></div>
+  <div class="src">scripts/export-conversas.py</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#F05032"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.09 23.549a1.54 1.54 0 0 1-2.18 0L.451 13.089a1.54 1.54 0 0 1 0-2.179l7.191-7.19 2.733 2.733a1.85 1.85 0 0 0 .964 2.326v6.66a1.849 1.849 0 1 0 1.54 0V8.957l2.508 2.508a1.85 1.85 0 1 0 1.09-1.09l-2.634-2.634a1.85 1.85 0 0 0-2.378-2.377L8.73 2.63 10.91.451a1.54 1.54 0 0 1 2.179 0l10.459 10.46a1.54 1.54 0 0 1 0 2.179z"/></svg></span>
+    <div class="card-title"><h3>Git</h3><div class="kind">Versionamento </div></div>
+  </div>
+  <p>Histórico, build info com commit/branch/sujeira e remote GitHub. Cada build registra de qual commit saiu.</p>
+  <div class="chips"><span class="chip">git</span><span class="chip">commit</span><span class="chip">GitHub</span></div>
+  <div class="src">scripts/generate-build-info.sh</div>
+</article>
+<article class="card" style="--tint:#7ee787">
+  <div class="card-head">
+    <span class="logo-tile" style="--tint:#7ee787;--logo:#F05138"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.508 0c-.287 0-.573 0-.86.002-.241.002-.483.003-.724.01-.132.003-.263.009-.395.015A9.154 9.154 0 0 0 4.348.15 5.492 5.492 0 0 0 2.85.645 5.04 5.04 0 0 0 .645 2.848c-.245.48-.4.972-.495 1.5-.093.52-.122 1.05-.136 1.576a35.2 35.2 0 0 0-.012.724C0 6.935 0 7.221 0 7.508v8.984c0 .287 0 .575.002.862.002.24.005.481.012.722.014.526.043 1.057.136 1.576.095.528.25 1.02.495 1.5a5.03 5.03 0 0 0 2.205 2.203c.48.244.97.4 1.498.495.52.093 1.05.124 1.576.138.241.007.483.009.724.01.287.002.573.002.86.002h8.984c.287 0 .573 0 .86-.002.241-.001.483-.003.724-.01a10.523 10.523 0 0 0 1.578-.138 5.322 5.322 0 0 0 1.498-.495 5.035 5.035 0 0 0 2.203-2.203c.245-.48.4-.972.495-1.5.093-.52.124-1.05.138-1.576.007-.241.009-.481.01-.722.002-.287.002-.575.002-.862V7.508c0-.287 0-.573-.002-.86a33.662 33.662 0 0 0-.01-.724 10.5 10.5 0 0 0-.138-1.576 5.328 5.328 0 0 0-.495-1.5A5.039 5.039 0 0 0 21.152.645 5.32 5.32 0 0 0 19.654.15a10.493 10.493 0 0 0-1.578-.138 34.98 34.98 0 0 0-.722-.01C17.067 0 16.779 0 16.492 0H7.508zm6.035 3.41c4.114 2.47 6.545 7.162 5.549 11.131-.024.093-.05.181-.076.272l.002.001c2.062 2.538 1.5 5.258 1.236 4.745-1.072-2.086-3.066-1.568-4.088-1.043a6.803 6.803 0 0 1-.281.158l-.02.012-.002.002c-2.115 1.123-4.957 1.205-7.812-.022a12.568 12.568 0 0 1-5.64-4.838c.649.48 1.35.902 2.097 1.252 3.019 1.414 6.051 1.311 8.197-.002C9.651 12.73 7.101 9.67 5.146 7.191a10.628 10.628 0 0 1-1.005-1.384c2.34 2.142 6.038 4.83 7.365 5.576C8.69 8.408 6.208 4.743 6.324 4.86c4.436 4.47 8.528 6.996 8.528 6.996.154.085.27.154.36.213.085-.215.16-.437.224-.668.708-2.588-.09-5.548-1.893-7.992z"/></svg></span>
+    <div class="card-title"><h3>Concorrência Swift</h3><div class="kind">Base · linguagem </div></div>
+  </div>
+  <p>Modo Swift 5 com approachable concurrency: MainActor por padrão, nonisolated/Sendable nos modelos e I/O coordenado fora da main.</p>
+  <div class="chips"><span class="chip">MainActor</span><span class="chip">Sendable</span><span class="chip">async</span></div>
+  <div class="src">SmartiumTools.xcodeproj/project.xcproj</div>
+</article>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Portas & endpoints</h2><span class="sec-sub">o que atravessa a máquina</span></div>
+  <div class="panel">
+    <div class="table-wrap"><table><thead><tr><th>Sentido</th><th>Protocolo</th><th>Endereço</th><th>Uso</th></tr></thead><tbody>
+<tr><td><span class="dot in"></span>Entrada</td><td class="mono">UDP/IPv4</td><td class="mono">0.0.0.0:52381</td><td>VISCA de controladores</td></tr>
+<tr><td><span class="dot out"></span>Saída</td><td class="mono">SSH/TCP</td><td class="mono">github.com:22</td><td>git fetch / push</td></tr>
+<tr><td><span class="dot out"></span>Saída</td><td class="mono">HTTPS/TCP</td><td class="mono">github.com:443</td><td>SwiftPM · Libraries.dev</td></tr>
+<tr><td><span class="dot local"></span>Local</td><td class="mono">BLE GATT</td><td class="mono">FFE0 / FFE1 / FFE2</td><td>Mac ↔ gimbal</td></tr>
+<tr><td><span class="dot local"></span>Local</td><td class="mono">WCSession</td><td class="mono">iPhone ↔ Watch</td><td>estado e bateria</td></tr>
+<tr><td><span class="dot cloud"></span>Nuvem</td><td class="mono">iCloud KVS</td><td class="mono">battery.* · timer.state</td><td>iPhone / Mac</td></tr>
+<tr><td><span class="dot cloud"></span>Nuvem</td><td class="mono">iCloud Drive</td><td class="mono">Documents/settings.json</td><td>iPhone / Mac</td></tr>
+<tr><td><span class="dot local"></span>Local</td><td class="mono">App Group</td><td class="mono">group.dev.smartium.tools</td><td>app ↔ widgets</td></tr>
+</tbody></table></div>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Linha do tempo</h2><span class="sec-sub">de Telnet a NDI — o que o repo usa</span></div>
+  <div class="panel">
+    <div class="timeline">
+      <div class="tnode off"><span class="year">1969</span><span class="name">Telnet</span><span class="status">não usado</span></div>
+      <div class="tnode"><span class="year">1980</span><span class="name">UDP</span><span class="status">VISCA</span></div>
+      <div class="tnode"><span class="year">anos 90</span><span class="name">VISCA</span><span class="status">Sony · PTZ</span></div>
+      <div class="tnode"><span class="year">1995</span><span class="name">SSH</span><span class="status">GitHub</span></div>
+      <div class="tnode"><span class="year">2010</span><span class="name">BLE</span><span class="status">gimbal</span></div>
+      <div class="tnode"><span class="year">2011</span><span class="name">iCloud</span><span class="status">KVS + Drive</span></div>
+      <div class="tnode"><span class="year">2014</span><span class="name">App Group</span><span class="status">widgets</span></div>
+      <div class="tnode off"><span class="year">2015</span><span class="name">NDI</span><span class="status">não usado</span></div>
+      <div class="tnode"><span class="year">2015</span><span class="name">WCSession</span><span class="status">Watch</span></div>
+      <div class="tnode"><span class="year">2026</span><span class="name">iOS 27</span><span class="status">deployment 27.2</span></div>
+    </div>
+    <p class="trail-note">NDI não está no código: o app não transporta vídeo, só faz o preview local da câmera. ONVIF foi substituído por VISCA no commit <span class="mono">aa0a3c2</span>. P.S.: Telnet é porta 23 — 25 é SMTP.</p>
+    <div class="adjacent">
+      <span class="adj-label">AV adjacente · fora do repo</span>
+      <span class="adj"><span class="adj-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 6.78v10.438h2.565V12.81c0-.275.165-.47.43-.47.221 0 .371.124.624.511l2.756 4.368h2.798V6.781H6.61v4.465c0 .275-.166.47-.43.47-.222 0-.373-.123-.625-.511L2.798 6.78Zm9.798 0v10.438h4.127c2.982 0 5.393-2.35 5.393-5.226s-2.425-5.211-5.39-5.211zm10.077 0v10.438h2.564V6.781Zm-7.177 2.35h1.066c1.69 0 2.922 1.216 2.922 2.846 0 1.673-1.231 2.89-2.922 2.89h-1.066a.336.336 0 0 1-.335-.336V9.466c0-.185.15-.336.335-.336m10.792 7.068a.513.513 0 0 0-.528.509c0 .286.23.511.528.511a.51.51 0 1 0 0-1.02m0 .082c.24 0 .43.185.43.426 0 .24-.19.425-.43.425a.423.423 0 0 1-.43-.425.42.42 0 0 1 .43-.426m-.17.155v.545h.1v-.222l.177.222h.112l-.14-.173a.06.06 0 0 1-.01-.034q-.002-.028.03-.033h.004a.15.15 0 0 0 .113-.143c0-.095-.08-.162-.188-.162zm.1.086h.094c.053 0 .09.03.09.08 0 .048-.034.075-.09.075h-.094z"/></svg></span><span>NDI<small>vídeo over IP</small></span></span>
+      <span class="adj"><span class="adj-mono">ONVIF</span><span>ONVIF<small>substituído por VISCA</small></span></span>
+      <span class="adj"><span class="adj-logo" style="color:#E4002B"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.385 0c-1.15 0-2.076.93-2.076 2.076V5.31c0 1.148.929 2.076 2.076 2.076h3.23c1.15 0 2.076-.93 2.076-2.076V2.076A2.074 2.074 0 0 0 13.615 0h-3.23zm0 .924h3.23c.638 0 1.155.514 1.155 1.152V5.31c0 .638-.516 1.152-1.155 1.152h-3.23A1.152 1.152 0 0 1 9.23 5.309V2.076c0-.638.516-1.152 1.155-1.152zm0 7.385c-1.15 0-2.076.929-2.076 2.076v3.23c0 1.15.929 2.076 2.076 2.076h3.23c1.15 0 2.076-.929 2.076-2.076v-3.23c0-1.15-.929-2.076-2.076-2.076h-3.23zm0 .921h3.23c.638 0 1.155.516 1.155 1.155v3.23c0 .638-.516 1.155-1.155 1.155h-3.23a1.154 1.154 0 0 1-1.155-1.155v-3.23c0-.638.516-1.155 1.155-1.155zm0 7.385c-1.15 0-2.076.93-2.076 2.076v3.233c0 1.149.929 2.076 2.076 2.076h3.23c1.15 0 2.076-.93 2.076-2.076V18.69a2.075 2.075 0 0 0-2.076-2.076h-3.23zm0 .924h3.23c.638 0 1.155.514 1.155 1.152v3.233c0 .638-.516 1.152-1.155 1.152h-3.23a1.152 1.152 0 0 1-1.155-1.152V18.69c0-.638.516-1.152 1.155-1.152Z"/></svg></span><span>Blackmagic<small>universo AV</small></span></span>
+    </div>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">08</span><h2>Notas de campo</h2><span class="sec-sub">o que o inventário não conta sozinho</span></div>
+  <div class="panel notes">
+    <ul>
+      <li><strong>Microfone:</strong> a permissão está declarada no Info.plist, mas não há captura de áudio no código. É a única tecnologia “no papel”.</li>
+      <li><strong>VISCA não é aba:</strong> o servidor mora no card da Desautomação, junto do gimbal, e sobe com o app no Mac.</li>
+      <li><strong>Modo leitura:</strong> o gimbal pode ser conectado só para escutar o FFE2, sem escrever no FFE1 — evita mandar o dispositivo para “app mode”.</li>
+      <li><strong>Sem backend:</strong> não há servidor próprio, banco, fila ou API pública. O estado compartilhado é iCloud + App Group.</li>
+      <li><strong>DMX ≠ Art-Net:</strong> DMX512 é 512 canais por universo — 1024 é dois universos. Art-Net (e sACN/E1.31) é o transporte DMX sobre UDP; o RS-485 continua no último trecho, do node até a luminária.</li>
+    </ul>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Protocolos vizinhos</h2><span class="sec-sub">legado, “talvez” e “certeza” — todos fora do repo</span></div>
+  <div class="panel">
+    <div class="neigh">
+<div class="nrow" style="--tint:#f59e0b">
+      <span class="logo-tile nlogo" style="--tint:#f59e0b;--logo:#F59E0B"><span class="mono">DMX</span></span>
+      <div class="nmain">
+        <div class="nname">DMX <span class="chip ntag legado">legado</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">DMX512 · RS-485 · 512 canais por universo</div>
+        <div class="nnote">1024 canais = 2 universos. Art-Net e sACN são DMX sobre UDP; o RS-485 continua no último trecho. O UDP do repo é VISCA.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#ef4444">
+      <span class="logo-tile nlogo" style="--tint:#ef4444;--logo:#FF4D4D"><span class="mono">RTMP</span></span>
+      <div class="nmain">
+        <div class="nname">RTMP <span class="chip ntag legado">legado</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">Adobe · TCP 1935 · H.264/AAC</div>
+        <div class="nnote">Sem transporte de vídeo.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#f59e0b">
+      <span class="logo-tile nlogo" style="--tint:#f59e0b;--logo:#ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.775 7.517H24v8.966h-2.225zm-8.562 0h6.506c.66 0 1.045.57 1.045 1.247v6.607c0 .84-.35 1.112-1.112 1.112h-6.439v-5.696h2.225v3.505h3.135V9.54h-5.36zm-3.235 0h2.19v8.966h-2.19zM0 7.517h7.854c.66 0 1.045.57 1.045 1.247v7.72H6.708V9.774H5.427v6.708H3.438V9.775H2.191v6.708H0Z"/></svg></span>
+      <div class="nmain">
+        <div class="nname">MIDI <span class="chip ntag legado">legado</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">Serial 31,25 kbit/s · MIDI 2.0/UMP</div>
+        <div class="nnote">Sem CoreMIDI; o gimbal é BLE proprietário.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#f59e0b">
+      <span class="logo-tile nlogo" style="--tint:#f59e0b;--logo:#F59E0B"><span class="mono">UART</span></span>
+      <div class="nmain">
+        <div class="nname">Serial (UART) <span class="chip ntag legado">legado</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">UART · TTL / RS-232 / RS-485 · Arduino/NodeMCU</div>
+        <div class="nnote">Sem UART no repo; DMX e MIDI são serial, mas o gimbal é BLE e o VISCA é UDP.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#5aa7ff">
+      <span class="logo-tile nlogo" style="--tint:#5aa7ff;--logo:#4DA3FF"><span class="mono">HLS</span></span>
+      <div class="nmain">
+        <div class="nname">HLS <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">HTTP Live Streaming · segmentos .m3u8 via HTTP</div>
+        <div class="nnote">Vídeo adaptativo; o repo só tem preview local, sem playback em background.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#3eaf7c">
+      <span class="logo-tile nlogo" style="--tint:#3eaf7c;--logo:#3EAF7C"><span class="mono">WS</span></span>
+      <div class="nmain">
+        <div class="nname">WebSocket <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">TCP full-duplex · RFC 6455</div>
+        <div class="nnote">Sem canal persistente no SmartiumTools; na instalação do ESP, foi o canal de controle.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#ef4444">
+      <span class="logo-tile nlogo" style="--tint:#ef4444;--logo:#E4002B"><span class="mono">DANTE</span></span>
+      <div class="nmain">
+        <div class="nname">Dante <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">Áudio over IP · mDNS + PTP + UDP</div>
+        <div class="nnote">Pesquisado: mDNS/DNS-SD :5353, PTP 319/320, áudio UDP 4321/5004; AES67 desde 2015.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#a855f7">
+      <span class="logo-tile nlogo" style="--tint:#a855f7;--logo:#a855f7"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.657 23.994h-9.45A1.212 1.212 0 0 1 0 22.788v-9.18h.071c5.784 0 10.504 4.65 10.586 10.386Zm7.606 0h-4.045C14.135 16.246 7.795 9.977 0 9.942V6.038h.071c9.983 0 18.121 8.044 18.192 17.956Zm4.53 0h-.97C21.754 12.071 11.995 2.407 0 2.372v-1.16C0 .55.544.006 1.207.006h7.64C15.733 2.49 21.257 7.789 24 14.508v8.291c0 .663-.544 1.195-1.207 1.195ZM16.713.006h6.092A1.19 1.19 0 0 1 24 1.2v5.914c-.91-1.242-2.046-2.65-3.158-3.762C19.588 2.11 18.122.987 16.714.005Z"/></svg></span>
+      <div class="nmain">
+        <div class="nname">MQTT <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">Pub/sub TCP · 1883 / 8883</div>
+        <div class="nnote">Sem broker nem telemetria remota.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#8b5cf6">
+      <span class="logo-tile nlogo" style="--tint:#8b5cf6;--logo:#8b5cf6"><span class="mono">M</span></span>
+      <div class="nmain">
+        <div class="nname">Matter <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">IPv6 · Wi-Fi / Thread / Ethernet</div>
+        <div class="nnote">Sem IoT; nenhum cluster Matter.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#eb0443">
+      <span class="logo-tile nlogo" style="--tint:#eb0443;--logo:#EB0443"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.988 0a11.85 11.85 0 00-8.617 3.696c7.02-.875 11.401-.583 13.289-.34 3.752.583 3.558 3.404 3.558 3.404L8.237 19.112c2.299.22 6.897.366 13.796-.631a11.86 11.86 0 001.912-6.469C23.945 5.374 18.595 0 11.988 0zm.232 4.31c-2.451-.014-5.772.146-9.963.723C.854 7.003.055 9.41.055 12.012.055 18.626 5.38 24 11.988 24c3.63 0 6.85-1.63 9.053-4.182-7.286.948-11.813.631-13.75.388-3.775-.56-3.557-3.404-3.557-3.404L15.691 4.474a38.635 38.635 0 00-3.471-.163Z"/></svg></span>
+      <div class="nmain">
+        <div class="nname">Zigbee <span class="chip ntag talvez">talvez</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">IEEE 802.15.4 · mesh 2,4 GHz / sub-GHz</div>
+        <div class="nnote">Sem rádio 802.15.4; o único rádio é BLE.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#facc15">
+      <span class="logo-tile nlogo" style="--tint:#facc15;--logo:#FACC15"><span class="mono">AN</span></span>
+      <div class="nmain">
+        <div class="nname">Art-Net <span class="chip ntag certeza">certeza</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">DMX512 over UDP · 6454</div>
+        <div class="nnote">DMX512 em UDP 6454; o par aberto é sACN (5568). O UDP do repo é VISCA.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#22d3ee">
+      <span class="logo-tile nlogo" style="--tint:#22d3ee;--logo:#22D3EE"><span class="mono">sACN</span></span>
+      <div class="nmain">
+        <div class="nname">sACN <span class="chip ntag certeza">certeza</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">E1.31 · DMX512 over UDP · 5568</div>
+        <div class="nnote">Padrão aberto da ESTA; não usado no repo.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#e5e7eb">
+      <span class="logo-tile nlogo" style="--tint:#e5e7eb;--logo:#ffffff"><span class="mono">OSC</span></span>
+      <div class="nmain">
+        <div class="nname">OSC <span class="chip ntag certeza">certeza</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">Open Sound Control · UDP/TCP</div>
+        <div class="nnote">Sem controlador OSC; VISCA faz pan/tilt.</div>
+      </div>
+    </div>
+<div class="nrow" style="--tint:#38bdf8">
+      <span class="logo-tile nlogo" style="--tint:#38bdf8;--logo:#38BDF8"><span class="mono">SRT</span></span>
+      <div class="nmain">
+        <div class="nname">SRT <span class="chip ntag certeza">certeza</span><span class="chip noff">fora do repo</span></div>
+        <div class="ndesc">UDP · ARQ de baixa latência</div>
+        <div class="nnote">Sem transporte de vídeo.</div>
+      </div>
+    </div>
+    </div>
+    <p class="trail-note">Dante, pesquisa: <a href="https://support.getdante.com/hc/en-gb/articles/5508285534239-Which-network-ports-does-Dante-use" target="_blank" rel="noopener">portas oficiais</a> e <a href="https://support.getdante.com/hc/en-gb/articles/6530356477599-What-do-network-administrators-need-to-know-about-Dante" target="_blank" rel="noopener">visão de rede</a> da Audinate. Sem áudio no repo, então Dante não entra no caminho.</p>
+    <p class="trail-note">Da bancada: o ESP8266 da instalação usava 1.024 canais (2 universos, dois MAX485), OLED I2C, WebSocket e captive portal. WebSocket e portal são do projeto do ESP, não do SmartiumTools.</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><span class="sec-num">10</span><h2>Também fora</h2><span class="sec-sub">o resto que não entrou no recorte</span></div>
+  <div class="panel notused"><span class="chip offchip">RTSP</span><span class="chip offchip">WebRTC</span><span class="chip offchip">REST / HTTP server</span><span class="chip offchip">Telnet</span><span class="chip offchip">banco de dados</span><span class="chip offchip">Keychain</span><span class="chip offchip">React</span><span class="chip offchip">CSS</span></div>
+</section>
+
+  <footer>
+    <span>Levantado do repo em 11/12/2026 · imports, entitlements, Info.plist, project.xcproj e código.<br>Interface (SwiftUI, WidgetKit, ActivityKit, AlarmKit, Charts, RealityKit) ficou fora de propósito: o recorte é infraestrutura e AV.</span>
+    <span class="mono">smartiumai/smartium-tools · main · aa0a3c2</span>
+  </footer>
+</main>
+</body>
+</html>
