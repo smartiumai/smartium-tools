@@ -485,3 +485,252 @@ Builds macOS Debug e iPhone/Watch Release OK. Commits `734eec5`, `dbdddf8` e `72
 ## 2026-12-11 16:54 — Luiz
 
 Proseguindo aqui, cara. Vamos lá.
+
+## 2026-12-11 16:55 — Luiz
+
+Já saquei, não sei que do ABS, como é que é botar uma câmera primeiro, depois tu vincula.
+
+## 2026-12-11 16:55 — Spike
+
+É exatamente assim que ele se apresenta: para o controlador, o Mac é uma **câmera ONVIF** (`NetworkVideoTransmitter`) com o perfil `Gimbal`; o PTZ vem pendurado nesse mesmo perfil.
+
+- No controlador: adiciona o dispositivo (descoberta “STools Gimbal” ou `http://<IP>:8080/onvif/device_service`), escolhe o perfil `Gimbal` e pronto — pan/tilt/velocidade já estão nele.
+- Se o app exigir “adicionar câmera primeiro, depois vincular PTZ”, faz nessa ordem: adiciona o STools como câmera e vincula o PTZ ao node `gimbal-node`.
+- Não existe vídeo de verdade: o perfil e a resolução 1920×1080 são só para o controlador aceitar o dispositivo. O que importa são os três parâmetros.
+
+Qual controlador/app você está usando? Se ele reclamar de algum campo, eu ajusto a resposta SOAP específica.
+
+## 2026-12-11 16:55 — app
+
+<background_command_finished>
+command: /Users/luizinho/Library/Developer/Xcode/DerivedData/SmartiumTools-dssyvuvozkhqureatyiznzcjmole/Build/Products/Debug/SmartiumTools.app/Contents/MacOS/SmartiumTools
+ended: it ran on its own, outside your shell tool; its exit code and output were not seen
+</background_command_finished>
+This note is from the Spike app, not from the person: a command you left running in the background has ended. Tell the person briefly what came of it, and do not start the same work again. If it was a wait you set to look at something again and the person asked you to keep watching, look, say what you found in a line, and set the next wait the same way. Look at what it left behind (its log, its result files) before you say what came of it.
+
+## 2026-12-11 16:55 — Spike
+
+O STools de teste que abri para validar as respostas ONVIF já fechou — nada rodando em background.
+
+## 2026-12-11 16:56 — Luiz
+
+Cara, isso é muito gambiarra, cara. Porra, facinho você mistura porra toda, cara. Oi, mas eu não invento com trinta câmera.
+
+## 2026-12-11 16:56 — Spike
+
+Foi mal, misturei o caminho. O que existe hoje é **um** dispositivo ONVIF só — um perfil e um node PTZ. O “câmera” ali é só o envelope que o protocolo exige; não tem vídeo nem câmera de verdade, e não são trinta dispositivos.
+
+Se o teu controlador aceitar, eu enxugo mais: tiro `VideoSource`/`VideoEncoder` do perfil e deixo só o PTZ. Me diz qual controlador é (esse “ABS”?) que eu corto no mínimo que ele exige, sem perfumaria.
+
+## 2026-12-11 16:58 — Luiz
+
+Você quer dizer o quê, essa janela aí? Isso daí são parâmetros que você apresenta pro OBS? Seria isso? É que eu não entendo, entendeu? Eu achava que isso daí era um padrão. Você que entrega os parâmetros que você aceita.*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/8EBC47A5-A9D6-4FF8-A38F-9AF0C697B476/Image.png]*
+
+## 2026-12-11 16:58 — Spike
+
+Essa janela é do **plugin de PTZ do OBS**, não do nosso app. O padrão é o ONVIF; o que muda é o que o dispositivo responde quando o plugin pergunta. É isso que você falou: nós entregamos as listas que aceitamos.
+
+Hoje o nosso dispositivo responde:
+- 1 perfil: `Gimbal`
+- 1 node PTZ: `gimbal-node`
+- **0 presets**
+
+Por isso o campo **Preset** está vazio. E o `FACETIME` ali é a webcam local do Mac que o plugin listou como “câmera”; o STools precisa ser adicionado/descoberto nesse plugin (`http://<IP>:8080/onvif/device_service`).
+
+Para o teu uso (cena do OBS vira programa → gimbal vai para um enquadramento), o certo é **Preset Recall**. Aí eu implemento presets no nosso servidor: salvar pan/tilt atual com um nome e o plugin passa a listar esses presets. Quer que eu faça?
+
+## 2026-12-11 17:05 — Luiz
+
+É o seguinte, cara, é que eu estou decifrando ainda como é que funciona esse pluguinho aqui. Eu já entendi. Ó, eu fiz um, o projeto do OBS tá vazio, então ele não apresenta nenhum dispositivo ali na janela do negócio do PTZ, tá? Não faz nada. Me aguarda, eu falar de novo.
+
+## 2026-12-11 17:05 — Spike
+
+Beleza, te aguardo. 👍
+
+## 2026-12-11 17:08 — Luiz
+
+Porque assim, enquanto eu não retorno, vou te explicar rapidão. É pelo que eu me lembre, quando você, quando eu incluía uma câmera no arena, no AirCast, essas coisas, ele já se apresentava como uma câmera PTZ, entendeu? Eu não precisava colocar uma coisa depois colocar outra, já aparecia na interface ali o lance do PTZ, sacou? Então você tem que entregar isso embedado.
+
+## 2026-12-11 17:08 — Spike
+
+Entendi — e é assim que o nosso já entrega: **um dispositivo, um perfil `Gimbal`, com o `PTZConfiguration` embedado dentro do próprio perfil**. Quem adiciona a “câmera” já recebe o PTZ junto; não tem etapa de vincular depois.
+
+O “adicionar câmera e depois o PTZ” era só a interface do plugin do OBS. No Arena/AirCast deve aparecer como câmera PTZ direto, igual às outras.
+
+Se algum deles só listar a câmera depois de abrir um stream RTSP, aí a gente resolve com um stream dummy — mas o PTZ já vai anunciado no perfil. Testa lá e me fala.
+
+## 2026-12-11 17:09 — Luiz
+
+Cara, eu tô pecando por usar o OBS, sacou? Esse é o problema aqui. Esse negócio de plug-in, muita, muita gambiarra que esses caras fazem também. Eu tô instalando a Aircast aqui para a gente ver isso.
+
+## 2026-12-11 17:09 — Spike
+
+Boa — AirCast é bem mais direto pra ONVIF que plugin de OBS. Instala aí e me diz o que ele mostra quando você adiciona o dispositivo (`http://<IP>:8080/onvif/device_service` ou pela descoberta “STools Gimbal”).
+
+## 2026-12-11 17:09 — Luiz
+
+WIRECAST
+
+## 2026-12-11 17:09 — Spike
+
+Wirecast, então — melhor ainda. Ele adiciona câmera ONVIF e mostra o PTZ no mesmo dispositivo, sem plugin no meio. Instala e me diz o que aparece quando buscar o `STools Gimbal`.
+
+## 2026-12-11 17:10 — Luiz
+
+Isso aí, sacou? Depois a gente só abre a janela do controller, caso o operador não tenha isso físico, né?
+
+## 2026-12-11 17:10 — Spike
+
+Exato: o ONVIF entra pelo Wirecast/controlador físico, e a janela do controller no app fica pro operador que não tem hardware. O pad e a velocidade já existem na Desautomação; depois a gente destaca isso numa janela de operação maior, se precisar.
+
+## 2026-12-11 17:10 — Luiz
+
+Porque assim, qual é a minha intenção? O cara não é substituir o setup que o cara já tem, entendeu? Ele pegar um gimbal né, que tá lá parado porque a câmera minha não tá usando, e tu colocar lá no stage para poder transformar num PTZ. Então o cara vai... O cara já tem as PTZ dele espalhadas, ele pega o gimbal, espeta na rede e usa também, sacou?
+
+## 2026-12-11 17:11 — Spike
+
+Entendi perfeitamente: é **um PTZ a mais na rede**, não substitui nada. O operador já tem os PTZ dele espalhados; o gimbal que estava parado vira mais um, com a câmera em cima e o Mac fazendo a ponte ONVIF → Bluetooth.
+
+O vídeo continua no fluxo normal da câmera (SDI/HDMI/NDI); o ONVIF leva só o controle. No Wirecast ele aparece na lista de PTZ junto com os outros, e o operador usa do jeito que já usa.
+
+## 2026-12-11 17:11 — Luiz
+
+Essa caixinha de ferramentas que a gente está fazendo é para essas coisas, entendeu? É para criar soluções assim que o cara pode usar no dia a dia, né? Coisas assim, inventivas, que ele não imaginaria poder fazer.
+
+## 2026-12-11 17:11 — Spike
+
+É isso. A caixa de ferramentas serve pra transformar o que já existe em algo que o operador não imaginava: o gimbal parado vira PTZ de rede, o Watch vira sensor, o Mac vira ponte. Inventivo, mas útil no dia de evento — sem depender de mais um equipamento caro.
+
+## 2026-12-11 17:12 — Luiz
+
+https://felixthecat.fandom.com/pt-br/wiki/Gato_Félix
+
+## 2026-12-11 17:12 — Spike
+
+O Gato Félix e o saco de truques — é a mesma lógica da caixa: de dentro sai a solução que o evento precisa, mesmo que ninguém tenha pensado nela antes. Felomenal. 🐈‍⬛
+
+## 2026-12-11 17:13 — Luiz
+
+aparição
+Feline Follies (1919) Cara, pesquisa aí se ele já entrou em domínio público.
+
+## 2026-12-11 17:14 — Spike
+
+Sim — **Feline Follies (1919)**, a estreia do personagem (ainda como “Master Tom”), está em domínio público.
+
+- **EUA**: todos os curtas antigos do Felix são listados como domínio público; as versões iniciais caíram em PD em 1994 por falta de renovação, e obras de 1919 também já passaram dos 95 anos. ([filmografia](https://en.wikipedia.org/wiki/Felix_the_Cat_filmography), [verbete](https://en.wikipedia.org/wiki/Felix_the_Cat))
+- **Brasil**: obra audiovisual tem 70 anos contados da publicação (Lei 9.610/98, art. 44) — 1919 + 70 → domínio público desde 1990. ([explicação](https://mooc.campusvirtual.fiocruz.br/rea/ciencia-aberta/serie2/curso1/Unidade-1/aula7.html))
+
+Ressalva: o **nome/marca** “Felix the Cat” continua registrado (hoje DreamWorks), e desenhos/versões posteriores podem ter proteção. O filme de 1919 e o visual daquela época, não.
+
+## 2026-12-11 17:15 — Luiz
+
+Puta que pariu, rapaz, já temos mascote do aplicativo, bicho. Vamos usar só a imagem dele, sem nome.
+
+## 2026-12-11 17:15 — Luiz
+
+É só usar a versão de 1919 sem nenhum aprimoramento, e nenhum Mickey.
+
+## 2026-12-11 17:15 — Spike
+
+Fechado: **1919 puro**, frame original, sem redesenho, sem upscale, sem Mickey. E sem o nome — só a imagem.
+
+- [Frame completo de Feline Follies (1919)](/tmp/felix1919.jpg)
+- [Recorte do gato](/tmp/felix-crop.jpg)
+
+Onde ele entra primeiro: ícone do app, splash ou marca d’água nas telas?
+
+## 2026-12-11 17:16 — Luiz
+
+Não, deixa de, deixa de standby por enquanto. Vamos fazer outras coisas aqui. Depois a gente vê essa parada aí. Brincadeira, né? Inclusive o seu mascote sumiu da aplicação, né? Antes ficava um bichinho aqui na tela, o teu pai tirou.
+
+## 2026-12-11 17:16 — Spike
+
+Beleza, mascote fica pra depois. E não tirei bichinho nenhum — no código atual não tem mascote; se tinha em alguma versão antiga, ficou pra trás. 😄
+
+O que vamos atacar agora?
+
+## 2026-12-11 17:27 — Luiz
+
+E cara, a Sky Cast não trabalha com Visa não, hein? Só Visa.*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/5CD9859D-2944-4C81-90F0-3B2F1C145882/Image.png]*
+
+## 2026-12-11 17:27 — Luiz
+
+<turn_aborted>
+The user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.
+</turn_aborted>
+
+## 2026-12-11 17:28 — Luiz
+
+# AGENTS.md instructions for /Users/luizinho/Developer/SmartiumTools
+
+<INSTRUCTIONS>
+These AGENTS.md instructions replace all previously provided AGENTS.md instructions.
+
+# Instruções do repositório
+
+## Projeto e limites de compilação
+
+- A fonte de verdade é `SmartiumTools.xcodeproj/project.xcproj`: formato JSON-like com vírgulas finais, não `project.pbxproj`. README e CLAUDE.md têm versões/caminhos antigos; confira configuração e membership no projeto antes de segui-los.
+- `SmartiumTools/` compila no app **e na extensão** por padrão. Um arquivo novo exclusivo do app exige entrada em `membership-exceptions` da extensão ou proteção integral com `#if SMARTIUM_APP`. Não copie listas de exclusão da documentação.
+- `Shared/` (tokens, fontes, snapshots e modelos de transporte Watch) pertence aos três targets: app, `SmartiumWidgetsExtension` e `SmartiumWatch`. Não introduza dependências exclusivas de iOS/macOS ali. `SmartiumWidgets/` e `SmartiumWatch/` pertencem somente aos respectivos targets.
+- Entrada do app: `SmartiumTools/SmartiumToolsApp.swift` → `ContentView.swift`; entrada Watch: `SmartiumWatch/SmartiumWatchApp.swift`. Estado/intents/Live Activities ficam em `SmartiumTools/SmartiumCapabilities/`; tipos de snapshot compartilhados ficam em `Shared/StSharedSnapshots.swift`.
+- Todos os targets usam isolamento padrão `MainActor` e approachable concurrency. Preserve `nonisolated`/`Sendable` nos modelos compartilhados e I/O coordenado fora da main thread. Proteja ActivityKit e AlarmKit com `canImport(...) && os(iOS)`.
+- O app vincula `Libraries.dev` via SPM, com revisão em `SmartiumTools.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. Orbes usam **fontes locais** em `SmartiumTools/ThinkingOrbsKit/`, também compiladas na extensão; não adicione `import ThinkingOrbsKit` do pacote remoto.
+
+## Compilar e validar
+
+- Ambiente atual: Xcode **27.3** (`xcodebuild -version`); deployment targets iOS/macOS/watchOS **27.2**. Não confunda versão do Xcode com deployment target.
+- Execute a validação no **iPhone físico**, não adote simulador como padrão. Assinatura precisa de equipe com acesso aos containers existentes. O app compila/embute a extensão; a dependência e o embedding do Watch existem **somente no iOS**. Mudanças em `Shared/` exigem verificar os três targets (um build macOS não verifica Watch).
+- Builds de **iOS/Watch para aparelho vão sempre em Release** (o download de símbolos do watchOS não funciona em Debug; sem debugger). O projeto tem configuração padrão Release; só o build de desenvolvimento para o Mac usa `-configuration Debug`.
+
+```sh
+xcrun devicectl list devices
+xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Release -destination 'id=<UDID>' build
+xcodebuild -project SmartiumTools.xcodeproj -scheme SmartiumTools -configuration Debug -destination 'platform=macOS' build
+# Compila App Release, instala e abre no iPhone desbloqueado; --console é opcional.
+scripts/run_iphone_device.sh <UDID> --console
+```
+
+- O script usa `-allowProvisioningUpdates` e o DerivedData configurado no Xcode. `App Release` e `SmartiumTools` executam o app; `SmartiumWatch` executa o Watch; `Widget Debug`/`Widget Release` executam a extensão via SpringBoard, não o app.
+- MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
+- Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
+
+## ONVIF (dentro de Desautomação, só no Mac)
+
+- O Mac é um **dispositivo ONVIF de entrada**: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery. Aceita `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop` com pan, tilt e velocidade, e repassa os três ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot ou comando de saída para a rede.
+- ONVIF **não é uma ferramenta/aba**: é uma entrada do gimbal, com card dentro de `GimbalView.swift` (servidor liga/desliga, endereço, último comando). O servidor sobe junto com o app no Mac.
+- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 8080.
+- O BLE re-tenta achar o gimbal a cada 3 s (se ele for ligado depois do app); o botão **Procurar de novo** reinicia a conexão do zero.
+
+## Splash de build (desenvolvimento)
+
+- `scripts/generate-build-info.sh <SmartiumTools|SmartiumWatch>` roda antes de compilar nesses dois targets e grava `StBuildInfo.generated.swift` no target com commit, assunto, branch, sujeira, data/hora, versão e configuração. Os dois arquivos são **versionados**: commite-os junto de cada build que rodar.
+- `Shared/StBuildSplash.swift` mostra essa identidade ao abrir o app (iPhone/Mac e Watch), em Debug e nas builds locais de Release (`SMARTIUM_BUILD_SPLASH`). No Watch não fecha sozinho: qualquer toque na tela passa.
+- Não edite os `StBuildInfo.generated.swift` à mão; compile (ou rode o script) para atualizar.
+
+## Contratos de estado
+
+- Preserve `group.dev.smartium.tools` (app/extensão) e `iCloud.dev.smartium.tools` (app). `StLiveSurfaces` publica snapshots no App Group; Watch recebe esses dados por WatchConnectivity, não por acesso ao App Group.
+- `ICloudSettings` mescla apenas as chaves de cada subsistema em `Documents/settings.json`: `saveAppSettings` grava `tabOrder`/`monitor`, `saveLimitimer` grava `limitimer`. Preserve chaves desconhecidas (exceto `obsoleteKeys`, hoje `appearance`) e cache em Application Support. Não substitua o documento por um encode dos ajustes; falhas de leitura devem impedir a gravação. Ajustes são relidos quando a cena fica ativa; campos Codable ausentes devem usar padrões compatíveis.
+- AlarmKit **já está implementado**: `AlarmKitView` + `StTimerService` no iOS. macOS usa `MacTimer/` com notificações e menu bar; não tente usar AlarmKit no Mac. O timer ativo é por dispositivo, não sincronizado via iCloud.
+- Watch é espelho **somente leitura** de voz/timer/monitor (`StWatchSync` → `StWatchStore`); só o pedido de estado “hello” volta ao iPhone. Preserve o limite de 30 s para contextos de amostras do Monitor e mensagens imediatas quando alcançável.
+- Deep links: `smartium://tool/<id>`, registrados em `ICloudInfo.plist` e interpretados por `StToolDestination`/`ContentView`. Controles usam `OpenToolIntent` e pending tool no App Group.
+- Live Activity do orbe: início/mudança de estado reiniciam os 5 s de destaque e movimento; mensagem/progresso não. Preserve Reduzir Movimento, cancelamento e expiração via `staleDate` sem depender de execução contínua em background.
+
+## Orbes e interface
+
+- `OrbSpec.swift` é gerado: não edite manualmente. `scripts/codegen-swift.ts`, `spec/orbs-spec.json` e `spec/orbs-golden.json` não estão disponíveis neste repo. Fórmulas locais devem preservar a transcrição TypeScript, constantes e precisão `Double`.
+- Tokens reutilizáveis estão em `Shared/StTokens.swift`, não no antigo `DesignSystem/StTokens.swift`. Componentes do app ficam em `SmartiumTools/DesignSystem/`. A interface é em português e intencionalmente dark-only.
+- `design/` contém backups manuais de handoffs; não os inclua em commits, mesmo aparecendo como untracked (não está no `.gitignore`).
+
+## Conversas e backup
+
+- O repositório é o backup. Toda conversa que rendeu trabalho é exportada **literal** para `docs/conversas/` com `python3 scripts/export-conversas.py --today` (ou `--thread <id> --title "Nome"`), e commitada. Ver `docs/conversas/README.md`.
+- Não resuma a conversa no lugar do texto: o arquivo guarda as mensagens como foram escritas.
+
+</INSTRUCTIONS>
+
+## 2026-12-11 17:28 — Luiz
+
+E cara, acho que o Wirecast não trabalha com ONVIF não, hein? Só VISCA*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/5CD9859D-2944-4C81-90F0-3B2F1C145882/Image.png]*
