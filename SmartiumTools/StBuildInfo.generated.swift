@@ -10,11 +10,11 @@ import Foundation
 
 nonisolated enum StBuildInfo {
     static let identity = StBuildIdentity(
-        commit: "945bfad",
-        commitSubject: "fix(onvif): câmera sem PTZ continua com preview",
+        commit: "0ffca5c",
+        commitSubject: "fix(onvif): PTZ opcional e preview em qualquer câmera",
         branch: "main",
-        isDirty: true,
-        buildDate: Date(timeIntervalSince1970: 1796995716),
+        isDirty: false,
+        buildDate: Date(timeIntervalSince1970: 1796995750),
         version: "1.0",
         buildNumber: "2",
         configuration: "Release"
