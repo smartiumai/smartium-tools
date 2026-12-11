@@ -18,6 +18,9 @@ struct SmartiumToolsApp: App {
         #if os(iOS)
         // Mirrors Voz, Timer and Monitor to the watch app (v0.10).
         StWatchSync.shared.activate()
+        #elseif os(macOS)
+        // ONVIF input → gimbal over Bluetooth (v0.15).
+        ONVIFBridgeModel.shared.start()
         #endif
     }
 

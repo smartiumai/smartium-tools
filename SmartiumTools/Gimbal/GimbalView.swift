@@ -304,6 +304,27 @@ final class GimbalModel {
         send()
     }
 
+    /// Entrada ONVIF: pan/tilt em graus e velocidade 0...100. O gimbal usa
+    /// posição absoluta com trava, então cada comando é um alvo.
+    func applyONVIF(pan: Double, tilt: Double, speed: Double) {
+        isAdopting = true
+        self.pan = min(180, max(-180, pan))
+        self.tilt = min(90, max(-90, tilt))
+        speedPercent = min(100, max(0, speed))
+        isAdopting = false
+        send()
+    }
+
+    /// Stop do ONVIF: segura onde está e zera a velocidade.
+    func stopONVIF() {
+        isAdopting = true
+        pan = livePan
+        tilt = liveTilt
+        speedPercent = 0
+        isAdopting = false
+        send()
+    }
+
     private func send() {
         guard phase == .connected, hasAdopted, !isReadOnly else { return }
         let speed = Int16((speedPercent / 100 * Self.maxSpeed).rounded())

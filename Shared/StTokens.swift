@@ -109,8 +109,8 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
     case form
     /// Turquesa. Desautomação tab (controle BLE, só no Mac).
     case gimbal
-    /// Azul. Câmeras ONVIF (só no Mac).
-    case camera
+    /// Azul. Entrada ONVIF do gimbal (só no Mac).
+    case onvif
 
     var rgb: StRGB {
         switch self {
@@ -121,7 +121,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         case .monitor: StAccent.sky
         case .form: StAccent.brand
         case .gimbal: StRGB(hex: 0x35D6C6)
-        case .camera: StRGB(hex: 0x5B8CFF)
+        case .onvif: StRGB(hex: 0x5B8CFF)
         }
     }
 
@@ -146,7 +146,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         case .monitor: StTool.orb.rgb
         case .form: StTool.orb.rgb
         case .gimbal: StAccent.sky
-        case .camera: StTool.gimbal.rgb
+        case .onvif: StTool.gimbal.rgb
         }
     }
 
@@ -163,7 +163,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         // Closest SF Symbol to the v0.9 clipboard (rounded sheet, three lines).
         case .form: "doc.plaintext"
         case .gimbal: "gyroscope"
-        case .camera: "video"
+        case .onvif: "antenna.radiowaves.left.and.right"
         }
     }
 }

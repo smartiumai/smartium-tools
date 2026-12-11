@@ -27,11 +27,11 @@ scripts/run_iphone_device.sh <UDID> --console
 - MCP Xcode: se faltar aprovação, use `XcodeOpenWorkspace` com o caminho absoluto do `.xcodeproj`; listar workspaces não solicita a autorização. Descubra o workspace/destino ativo, não reutilize identificadores de outra sessão.
 - Não há target de testes, formatter/linter ou vetores golden locais. Não trate `xcodebuild test` ou paridade TypeScript como aprovados. Relate separadamente build, execução e validação visual; para UI, obtenha captura ou confirmação no aparelho.
 
-## ONVIF (aba Câmeras, só no Mac)
+## ONVIF (aba ONVIF, só no Mac)
 
-- `SmartiumTools/ONVIF/` é app-only (`#if SMARTIUM_APP && os(macOS)`): `ONVIFDiscovery.swift` (WS-Discovery multicast 239.255.255.250:3702), `ONVIFClient.swift` (GetCapabilities, GetProfiles, ContinuousMove/Stop SOAP) e `CameraView.swift` (tela, preview por snapshot e pad 2D).
-- A descoberta precisa de `com.apple.security.network.client`/`server` nos entitlements e de `NSLocalNetworkUsageDescription`; o macOS pede permissão de rede local na primeira busca.
-- `StTool.camera`/`ToolTab.camera` existem para os tipos compilarem no iPhone/Watch, mas a aba é filtrada fora do Mac.
+- O Mac é um **dispositivo ONVIF de entrada**: `ONVIFServer.swift` expõe HTTP/SOAP em `:8080` (`/onvif/device_service`, `/onvif/media_service`, `/onvif/ptz_service`) e responde WS-Discovery. Aceita `ContinuousMove`/`AbsoluteMove`/`RelativeMove`/`Stop` com pan, tilt e velocidade, e repassa os três ao gimbal por Bluetooth (`GimbalModel.applyONVIF`). Sem câmera, snapshot ou comando de saída para a rede.
+- `OnvifView.swift` mostra servidor, endereço, último comando e estado do gimbal; o servidor sobe junto com o app no Mac.
+- Precisa de `com.apple.security.network.client`/`server` e `NSLocalNetworkUsageDescription`; a porta é fixa em 8080.
 
 ## Splash de build (desenvolvimento)
 
