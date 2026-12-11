@@ -26,6 +26,7 @@ Depois: `git add docs/conversas && git commit -m "docs(conversas): <dia>" && git
 | `2026-12-11-Backup e monitor de toque.md` | `01a26443-8b68-7c20-8eb9-02d7e0ed489a` |
 | `2026-12-11-Time Machine com servidor remoto.md` | `01a2647f-c823-7b73-9379-2d68be27b22a` |
 | `2026-12-11-Handoff antes de formatar o Mac.md` | `01a26477-83eb-7350-b234-e6faeee87bc1` |
+| `2026-12-11-Sonda inercial do Apple Watch.md` | `01a264de-614b-7fc2-84d1-f057d33b39bd` |
 
 ## Formato
 

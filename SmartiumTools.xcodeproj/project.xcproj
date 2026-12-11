@@ -301,6 +301,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "SmartiumWatch/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "STools",
+        "INFOPLIST_KEY_NSMotionUsageDescription": "O Smartium lê o movimento do relógio para controlar o gimbal.",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown",
         "INFOPLIST_KEY_WKCompanionAppBundleIdentifier": "dev.smartium.SmartiumTools",
         "INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp": "NO",
