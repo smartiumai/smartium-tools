@@ -468,3 +468,20 @@ scripts/run_iphone_device.sh <UDID> --console
 ## 2026-12-11 15:39 — Luiz
 
 O aplicativo tem que ter um botão de refresh aí, ou você faz automaticamente aí, porque se a gente ligar o gimbal depois do aplicativo aberto, ele não acha.*[imagem: /Users/luizinho/Library/Application Support/Spike/Attachments/CC69D0C8-486B-4267-895D-54565F943804/Image.png]*
+
+## 2026-12-11 15:42 — Spike
+
+Resolvido dos dois jeitos:
+
+- **Automático**: se o gimbal não aparece, o app varre de novo a cada **3 s** até conectar. Antes ele tentava uma vez e desistia.
+- **Manual**: botão **Procurar de novo** logo abaixo do header da Desautomação, que reinicia a conexão BLE do zero.
+
+Testei com o gimbal físico: ele estava desligado quando o app abriu, liguei depois, o app achou sozinho (“Conectado • SLF-10”). Depois mandei um `AbsoluteMove` ONVIF e o gimbal **se moveu de verdade** (PAN foi de -0,9° para -1,1°), com o card mostrando `-0,9° / 2,2° / 30%`.
+
+Builds macOS Debug e iPhone/Watch Release OK. Commits `734eec5`, `dbdddf8` e `72766e2`, no `origin/main`.
+
+[Como ficou com o gimbal conectado](/tmp/gimbal-refresh2.png)
+
+## 2026-12-11 16:54 — Luiz
+
+Proseguindo aqui, cara. Vamos lá.
