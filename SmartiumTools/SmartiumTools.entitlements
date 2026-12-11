@@ -20,5 +20,7 @@
 	<array>
 		<string>group.dev.smartium.tools</string>
 	</array>
+	<key>com.apple.security.device.bluetooth</key>
+	<true/>
 </dict>
 </plist>

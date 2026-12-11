@@ -17,6 +17,8 @@
     <string>O SmartiumTools agenda alarmes criados no app.</string>
     <key>NSCameraUsageDescription</key>
     <string>O SmartiumTools usa a câmera para exibir a imagem da aba Staging.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>O SmartiumTools controla o gimbal conectado por Bluetooth na aba Gimbal do Mac.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>O SmartiumTools usa o microfone para recursos de áudio da aba Staging.</string>
     <key>UIAppFonts</key>

@@ -16,6 +16,7 @@ enum ToolTab: String, Hashable, CaseIterable {
   case staging
   case monitor
   case form
+  case gimbal
 
   var tool: StTool {
     switch self {
@@ -25,6 +26,7 @@ enum ToolTab: String, Hashable, CaseIterable {
     case .staging: .fx
     case .monitor: .monitor
     case .form: .form
+    case .gimbal: .gimbal
     }
   }
 
@@ -37,6 +39,7 @@ enum ToolTab: String, Hashable, CaseIterable {
     case .staging: "Staging"
     case .monitor: "Monitor"
     case .form: "Formulário"
+    case .gimbal: "Gimbal"
     }
   }
 
@@ -72,7 +75,17 @@ struct ContentView: View {
 
   /// Tab bar, dock and sidebar order, from `settings.json`.
   private var tabItems: [StTabItem<ToolTab>] {
-    settings.ordered(ToolTab.allCases, id: \.rawValue).map(\.tabItem)
+    settings.ordered(availableTabs, id: \.rawValue).map(\.tabItem)
+  }
+
+  /// Tabs shown on this platform. The Gimbal is driven only by the Mac;
+  /// the iPhone stays on the gimbal and is not operated by hand (v0.14).
+  private var availableTabs: [ToolTab] {
+#if os(macOS)
+    ToolTab.allCases
+#else
+    ToolTab.allCases.filter { $0 != .gimbal }
+#endif
   }
 
   var body: some View {
@@ -90,7 +103,8 @@ struct ContentView: View {
       // stale one can't switch the tab back on the next activation.
       .onOpenURL { url in
         guard let destination = StToolDestination(url: url),
-              let tab = ToolTab(rawValue: destination.rawValue) else { return }
+              let tab = ToolTab(rawValue: destination.rawValue),
+              availableTabs.contains(tab) else { return }
         _ = StLiveSurfaces.takePendingTool()
         deepLinkedAt = .now
         selectedTab = tab
@@ -105,7 +119,8 @@ struct ContentView: View {
   /// a deep link, the link's tab stays (v0.13 §5).
   private func openPendingTool() {
     guard let destination = StLiveSurfaces.takePendingTool(),
-          let tab = ToolTab(rawValue: destination.rawValue) else { return }
+          let tab = ToolTab(rawValue: destination.rawValue),
+          availableTabs.contains(tab) else { return }
     if let deepLinkedAt, Date.now.timeIntervalSince(deepLinkedAt) < 2 { return }
     selectedTab = tab
   }
@@ -131,7 +146,7 @@ struct ContentView: View {
     // button, swipe-back, empty list). Each screen is built on its first
     // visit and then only hidden, so its state survives.
     ZStack {
-      ForEach(ToolTab.allCases, id: \.self) { tab in
+      ForEach(availableTabs, id: \.self) { tab in
         if loadedTabs.contains(tab) {
           let isActive = tab == selectedTab
           tabScreen { screen(for: tab) }
@@ -179,6 +194,12 @@ struct ContentView: View {
     case .staging: StagingView()
     case .monitor: MonitorView()
     case .form: FormView()
+    case .gimbal:
+#if os(macOS)
+      GimbalView()
+#else
+      EmptyView()
+#endif
     }
   }
 

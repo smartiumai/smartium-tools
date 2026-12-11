@@ -107,6 +107,8 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
     case monitor
     /// Magenta. Form tab (v0.9).
     case form
+    /// Turquesa. Gimbal tab (controle BLE, só no Mac).
+    case gimbal
 
     var rgb: StRGB {
         switch self {
@@ -116,6 +118,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         case .fx: StRGB(hex: 0xFFB547)
         case .monitor: StAccent.sky
         case .form: StAccent.brand
+        case .gimbal: StRGB(hex: 0x35D6C6)
         }
     }
 
@@ -139,6 +142,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         case .fx: StTool.voice.rgb
         case .monitor: StTool.orb.rgb
         case .form: StTool.orb.rgb
+        case .gimbal: StAccent.sky
         }
     }
 
@@ -154,6 +158,7 @@ nonisolated enum StTool: String, CaseIterable, Hashable, Sendable {
         case .monitor: "gauge.with.needle"
         // Closest SF Symbol to the v0.9 clipboard (rounded sheet, three lines).
         case .form: "doc.plaintext"
+        case .gimbal: "gyroscope"
         }
     }
 }
