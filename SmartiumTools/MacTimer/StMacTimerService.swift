@@ -152,6 +152,22 @@ final class StMacTimerService: NSObject {
         commit()
     }
 
+    /// Console de produção (⌥⌘K): define o restante exato, sem animação,
+    /// enquanto conta ou está pausado. Não aparece na interface.
+    func setRemaining(_ seconds: TimeInterval) {
+        guard isActive else { return }
+        let target = min(max(1, seconds.rounded()), StTimer.maxDuration)
+        total = max(total, target)
+        if phase == .running {
+            now = .now
+            fireDate = now.addingTimeInterval(target)
+            scheduleNotification()
+        } else {
+            pausedRemaining = target
+        }
+        commit()
+    }
+
     func cancel() {
         resetLocally()
         commit()

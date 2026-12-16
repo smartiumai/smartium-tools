@@ -16,6 +16,7 @@ struct MacTimerView: View {
     @State private var selectedHours = 0
     @State private var selectedMinutes = 5
     @State private var selectedSeconds = 0
+    @State private var showConsole = false
 
     var body: some View {
         StAdaptiveToolLayout(tool: .timer, tag: "Timer") { size in
@@ -57,6 +58,17 @@ struct MacTimerView: View {
         }
         .task {
             await service.load()
+        }
+        .background(alignment: .topLeading) {
+            // Atalho escondido da console de produção (⌥⌘K): nada na tela.
+            Button("Console") { showConsole = true }
+                .keyboardShortcut("k", modifiers: [.command, .option])
+                .opacity(0)
+                .frame(width: 1, height: 1)
+                .accessibilityHidden(true)
+        }
+        .sheet(isPresented: $showConsole) {
+            MacTimerConsole()
         }
     }
 
